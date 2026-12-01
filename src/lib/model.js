@@ -53,6 +53,22 @@ export function openingCapital(accounts, trades, tz) {
   return total;
 }
 
+// Welk account er getoond wordt. Elk account heeft zijn eigen journal; er wordt nooit over accounts heen opgeteld.
+// Is de bewaarde keuze er niet (meer), dan het account met de laatste trade, anders het eerste.
+export function resolveAccountId(accounts, trades, wanted) {
+  if (accounts.some((a) => a.id === wanted)) return wanted;
+  const known = new Set(accounts.map((a) => a.id));
+  let best = null;
+  let bestAt = -Infinity;
+  for (const t of trades) {
+    if (known.has(t.accountId) && t.closedAt > bestAt) {
+      bestAt = t.closedAt;
+      best = t.accountId;
+    }
+  }
+  return best || accounts[0]?.id || "all";
+}
+
 // Geplande risico per trade in dollars, op het moment dat de trade wordt genomen.
 export function riskDollars(account, balanceBefore, date) {
   const base = account.riskMode === "COMPOUNDING" ? balanceBefore : riskBase(account, date);

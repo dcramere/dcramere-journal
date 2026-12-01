@@ -25,7 +25,7 @@ export function FilterBar({ accounts, settings, onChange, tz }) {
         label={tr("Account")}
         value={settings.accountId}
         onChange={(accountId) => onChange({ accountId })}
-        options={[{ value: "all", label: "Alle accounts" }, ...accounts.map((a) => ({ value: a.id, label: a.name, raw: true }))]}
+        options={accounts.map((a) => ({ value: a.id, label: a.name, raw: true }))}
       />
       {riskLabel && (
         <span

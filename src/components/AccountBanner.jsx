@@ -36,37 +36,9 @@ const TypeBadge = ({ type }) => (
 );
 
 // Laat zien naar welk account je kijkt: naam, broker, soort, saldo, kapitaal en gepland risico.
-// Bij "Alle accounts" staan alle accounts naast elkaar; klik er een aan om alleen dat account te zien.
-export function AccountBanner({ accounts, accountId, balances, counts, onPick }) {
-  if (!accounts.length) return null;
+// Elk account is een eigen journal; wisselen gaat met de accountkeuze in de filterbalk.
+export function AccountBanner({ accounts, accountId, balances, counts }) {
   const box = { background: COLORS.card, border: `1px solid ${COLORS.cardBorder}` };
-
-  if (accountId === "all") {
-    if (accounts.length < 2) return null;
-    return (
-      <div className="rounded-xl px-3 py-2.5 mb-4 flex flex-wrap items-center gap-2 text-xs" style={box}>
-        <span className="flex items-center gap-1.5 font-semibold" style={{ color: COLORS.text }}>
-          <Wallet size={14} color={COLORS.gold} />
-          {tr("Alle accounts samen ({n})", { n: accounts.length })}
-        </span>
-        {accounts.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            onClick={() => onPick(a.id)}
-            title={tr("Alleen dit account bekijken")}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1"
-            style={{ background: COLORS.inputBg, border: `1px solid ${COLORS.cardBorder}`, color: COLORS.text }}
-          >
-            <span className="font-semibold">{a.name}</span>
-            <TypeBadge type={a.type} />
-            <span style={{ color: COLORS.textMuted, fontFamily: MONO }}>{money(balances.get(a.id) ?? 0)}</span>
-          </button>
-        ))}
-      </div>
-    );
-  }
-
   const a = accounts.find((x) => x.id === accountId);
   if (!a) return null;
   const adj = sumAdj(a);

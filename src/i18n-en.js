@@ -602,9 +602,7 @@ export const EN = {
   "• <b>Kopieer als tekst</b> of <b>Deel via WhatsApp</b> stuurt het rapport door. Wissel boven tussen <b>Wekelijks</b> en <b>Maandelijks</b> en kies een eerdere periode.": "• <b>Copy as text</b> or <b>Share via WhatsApp</b> passes the report on. Switch at the top between <b>Weekly</b> and <b>Monthly</b> and choose an earlier period.",
   "• Een rapport verschijnt pas als de week of maand voorbij is en je daarin trades hebt gelogd.": "• A report only appears once the week or month is over and you logged trades in it.",
   "Filters en eenheden": "Filters and units",
-  "• Bovenin Journal, Trades en Stats kies je de <b>periode</b> (alle tijd, 7 of 30 dagen, deze of vorige maand, dit jaar) en het <b>account</b>.": "• At the top of Journal, Trades and Stats you choose the <b>period</b> (all time, 7 or 30 days, this or last month, this year) and the <b>account</b>.",
   "• De knop <b>$ / % / R</b> schakelt elk cijfer en elke grafiek: dollars, procent van je account of R-veelvouden van je geplande risico.": "• The <b>$ / % / R</b> switch changes every number and chart: dollars, percent of your account or R multiples of your planned risk.",
-  "• <b>R</b> is je resultaat gedeeld door je geplande risico per trade. <b>%</b> is je resultaat gedeeld door je startsaldo (bij Samengesteld: je huidige saldo).": "• <b>R</b> is your result divided by your planned risk per trade. <b>%</b> is your result divided by your starting balance (with Compounding: your current balance).",
   "• Rechtsboven wissel je tussen <b>NL en EN</b>. De taal wordt onthouden.": "• Top right you switch between <b>NL and EN</b>. The language is remembered.",
   "Je account, privacy en data": "Your account, privacy and data",
   "• <b>Inloggen</b> kan op elk apparaat; je data staat dan in je account. Zonder account staat alles alleen in deze browser, dus maak regelmatig een back-up.": "• You can <b>log in</b> on any device; your data then lives in your account. Without an account everything stays in this browser only, so make a backup regularly.",
@@ -758,5 +756,8 @@ export const EN = {
   "Risico": "Risk",
   "{s} start, {d} gestort/opgenomen": "{s} start, {d} deposited/withdrawn",
   "{s} start": "{s} start",
-  "{d} netto gestort": "{d} deposited (net)"
+  "{d} netto gestort": "{d} deposited (net)",
+  "per account": "per account",
+  "• Bovenin Journal, Trades en Stats kies je de <b>periode</b> (alle tijd, 7 of 30 dagen, deze of vorige maand, dit jaar) en het <b>account</b>. <b>Elk account is een eigen journal</b>: cijfers, rapporten en AI-uitleg worden nooit over accounts heen opgeteld. De balk onder de filters laat zien welk account je bekijkt.": "• At the top of Journal, Trades and Stats you choose the <b>period</b> (all time, 7 or 30 days, this or last month, this year) and the <b>account</b>. <b>Each account is its own journal</b>: figures, reports and AI explanations are never added up across accounts. The bar below the filters shows which account you are viewing.",
+  "• <b>R</b> is je resultaat gedeeld door je geplande risico per trade. <b>%</b> is je resultaat gedeeld door je startsaldo (bij Samengesteld: je huidige saldo). Staat je startsaldo op 0, dan rekent de app met wat je hebt gestort.": "• <b>R</b> is your result divided by your planned risk per trade. <b>%</b> is your result divided by your starting balance (with Compounding: your current balance). If your starting balance is 0, the app uses what you have deposited."
 };

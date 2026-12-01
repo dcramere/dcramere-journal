@@ -45,9 +45,38 @@ export async function listUsers() {
      ORDER BY u.created_at DESC`,
     [since]
   );
+  // Per account apart: elk account is een eigen journal en wordt niet opgeteld.
+  const accRows = await query(
+    `SELECT a.user_id, a.id, a.name, a.type,
+            count(t.id) AS n, COALESCE(sum(t.pnl), 0) AS net,
+            count(t.id) FILTER (WHERE t.pnl > 0) AS wins, count(t.id) FILTER (WHERE t.pnl < 0) AS losses,
+            count(t.id) FILTER (WHERE t.closed_at >= $1::bigint) AS n30, COALESCE(sum(t.pnl) FILTER (WHERE t.closed_at >= $1::bigint), 0) AS net30,
+            max(t.closed_at) AS last_closed
+     FROM accounts a LEFT JOIN trades t ON t.user_id = a.user_id AND t.account_id = a.id
+     GROUP BY a.user_id, a.id, a.name, a.type, a.created_at
+     ORDER BY a.created_at, a.id`,
+    [since]
+  );
+  const byUser = new Map();
+  for (const r of accRows) {
+    if (!byUser.has(r.user_id)) byUser.set(r.user_id, []);
+    byUser.get(r.user_id).push({
+      id: r.id,
+      name: r.name,
+      type: r.type,
+      trades: Number(r.n),
+      net: Number(r.net),
+      wins: Number(r.wins),
+      losses: Number(r.losses),
+      trades30: Number(r.n30),
+      net30: Number(r.net30),
+      lastTradeAt: r.last_closed == null ? null : Number(r.last_closed),
+    });
+  }
   return {
     users: rows.map((r) => ({
       ...publicUser(r),
+      accountList: byUser.get(r.id) || [],
       accounts: Number(r.accounts),
       trades: Number(r.trades),
       net: Number(r.net),

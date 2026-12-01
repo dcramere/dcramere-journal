@@ -46,13 +46,13 @@ const Item = ({ children, color }) => (
 );
 
 // Eén rapportkaart: kerncijfers, wat goed gaat, wat beter kan en de focus voor de volgende periode.
-export function ReportCard({ report, name, onShare, aiEnabled = false, onGenerateAi }) {
+export function ReportCard({ report, name, accountName = null, onShare, aiEnabled = false, onGenerateAi }) {
   const d = report.data;
   const k = d.kpis;
   const kind = d.kind;
   const habit = d.habit;
   const [copied, setCopied] = useState(false);
-  const label = periodLabel(kind, report.periodKey, report.periodStart, report.periodEnd);
+  const label = `${periodLabel(kind, report.periodKey, report.periodStart, report.periodEnd)}${accountName ? ` · ${accountName}` : ""}`;
   const goodItems = d.good.map((i) => insightText(i, kind));
   const improveItems = d.improve.map((i) => insightText(i, kind));
   const prevText = d.prev ? tr("{prev}: {usd}", { prev: previousLabel(kind), usd: usd(d.prev.net) }) : tr("Geen {prev} om mee te vergelijken", { prev: previousLabel(kind) });
@@ -158,13 +158,15 @@ export function ReportCard({ report, name, onShare, aiEnabled = false, onGenerat
   );
 }
 
-export function ReportsView({ reports, loading, error, name, aiEnabled = false, onGenerateAi }) {
+export function ReportsView({ reports, loading, error, name, aiEnabled = false, onGenerateAi, accounts = [], accountId, onPickAccount }) {
   const [kind, setKind] = useState("week");
-  const list = useMemo(() => reports.filter((r) => r.kind === kind), [reports, kind]);
+  // Elk account heeft zijn eigen rapporten; er wordt niet over accounts heen opgeteld.
+  const list = useMemo(() => reports.filter((r) => r.kind === kind && (!accountId || r.accountId === accountId)), [reports, kind, accountId]);
+  const accountName = accounts.length > 1 ? accounts.find((a) => a.id === accountId)?.name || null : null;
   const [selected, setSelected] = useState(null);
   const current = list.find((r) => r.id === selected) || list[0];
 
-  useEffect(() => setSelected(null), [kind]);
+  useEffect(() => setSelected(null), [kind, accountId]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -178,6 +180,9 @@ export function ReportsView({ reports, loading, error, name, aiEnabled = false, 
             { value: "month", label: "Maandelijks" },
           ]}
         />
+        {accounts.length > 1 && onPickAccount && (
+          <Select label={tr("Account")} value={accountId} onChange={onPickAccount} options={accounts.map((a) => ({ value: a.id, label: a.name, raw: true }))} />
+        )}
         {list.length > 1 && (
           <Select
             label={tr("Periode")}
@@ -203,7 +208,7 @@ export function ReportsView({ reports, loading, error, name, aiEnabled = false, 
           <Empty>{tr("Nog geen rapport. Een rapport verschijnt zodra een week of maand is afgesloten en je daarin trades hebt gelogd.")}</Empty>
         </Card>
       ) : (
-        <ReportCard key={current.id} report={current} name={name} aiEnabled={aiEnabled} onGenerateAi={onGenerateAi} />
+        <ReportCard key={current.id} report={current} name={name} accountName={accountName} aiEnabled={aiEnabled} onGenerateAi={onGenerateAi} />
       )}
 
       <p className="text-[11px]" style={{ color: COLORS.textMuted }}>

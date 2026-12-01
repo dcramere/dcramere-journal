@@ -206,7 +206,7 @@ const langSchema = z.object({ lang: z.enum(["nl", "en"]) });
 export async function generateAi({ actor, ownerId, reportId, body }) {
   if (!aiConfigured()) throw new ApiError(503, "ai_not_configured");
   const { lang } = langSchema.parse(body);
-  const [row] = await query(`SELECT id, kind, period_key, data FROM reports WHERE id = $1::uuid AND user_id = $2::uuid`, [reportId, ownerId]);
+  const [row] = await query(`SELECT id, account_id, kind, period_key, data FROM reports WHERE id = $1::uuid AND user_id = $2::uuid`, [reportId, ownerId]);
   if (!row) throw new ApiError(404, "not_found");
 
   // Kostenbeheersing: een korte rem tegen dubbelklikken en een maandlimiet per persoon die op de knop drukt.
@@ -214,27 +214,33 @@ export async function generateAi({ actor, ownerId, reportId, body }) {
   await rateLimit(`ai-month:${actor.id}`, monthlyLimit(actor.role), 30 * DAY);
 
   const { accounts, trades, settings } = await loadJournal(query, ownerId);
-  const facts = buildAiFacts({ data: row.data, trades, accounts, tz: settings.timezone || DEFAULT_TZ });
+  // Alleen het account van dit rapport.
+  const facts = buildAiFacts({
+    data: row.data,
+    trades: trades.filter((t) => t.accountId === row.account_id),
+    accounts: accounts.filter((a) => a.id === row.account_id),
+    tz: settings.timezone || DEFAULT_TZ,
+  });
   const content = await explainReport(facts, lang);
   const createdAt = Date.now();
   const inputHash = hashOf(row.data);
   await query(
-    `INSERT INTO report_ai (user_id, kind, period_key, lang, content, input_hash, model, created_at)
-     VALUES ($1::uuid, $2, $3, $4, $5::jsonb, $6, $7, $8::bigint)
-     ON CONFLICT (user_id, kind, period_key, lang) DO UPDATE
+    `INSERT INTO report_ai (user_id, account_id, kind, period_key, lang, content, input_hash, model, created_at)
+     VALUES ($1::uuid, $2, $3, $4, $5, $6::jsonb, $7, $8, $9::bigint)
+     ON CONFLICT (user_id, account_id, kind, period_key, lang) DO UPDATE
        SET content = EXCLUDED.content, input_hash = EXCLUDED.input_hash, model = EXCLUDED.model, created_at = EXCLUDED.created_at`,
-    [ownerId, row.kind, row.period_key, lang, JSON.stringify(content), inputHash, model(), createdAt]
+    [ownerId, row.account_id, row.kind, row.period_key, lang, JSON.stringify(content), inputHash, model(), createdAt]
   );
   return { reportId, lang, ai: { content, stale: false, createdAt, model: model() } };
 }
 
-// Bewaarde uitleg per rapport, voor in de lijst met rapporten: { "week:2026-W44": { nl: {...}, en: {...} } }.
+// Bewaarde uitleg per rapport, voor in de lijst met rapporten: { "<account>:week:2026-W44": { nl: {...}, en: {...} } }.
 export async function loadAiFor(userId, reports) {
-  const rows = await query(`SELECT kind, period_key, lang, content, input_hash, model, created_at FROM report_ai WHERE user_id = $1::uuid`, [userId]);
-  const byKey = new Map(reports.map((r) => [`${r.kind}:${r.periodKey}`, hashOf(r.data)]));
+  const rows = await query(`SELECT account_id, kind, period_key, lang, content, input_hash, model, created_at FROM report_ai WHERE user_id = $1::uuid`, [userId]);
+  const byKey = new Map(reports.map((r) => [`${r.accountId}:${r.kind}:${r.periodKey}`, hashOf(r.data)]));
   const out = {};
   for (const r of rows) {
-    const key = `${r.kind}:${r.period_key}`;
+    const key = `${r.account_id}:${r.kind}:${r.period_key}`;
     if (!byKey.has(key)) continue;
     (out[key] ||= {})[r.lang] = { content: r.content, stale: r.input_hash !== byKey.get(key), createdAt: Number(r.created_at), model: r.model };
   }

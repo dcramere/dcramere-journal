@@ -107,9 +107,9 @@ export const GUIDE_SECTIONS = [
     id: "units",
     title: T("Filters en eenheden"),
     body: [
-      T("• Bovenin Journal, Trades en Stats kies je de <b>periode</b> (alle tijd, 7 of 30 dagen, deze of vorige maand, dit jaar) en het <b>account</b>."),
+      T("• Bovenin Journal, Trades en Stats kies je de <b>periode</b> (alle tijd, 7 of 30 dagen, deze of vorige maand, dit jaar) en het <b>account</b>. <b>Elk account is een eigen journal</b>: cijfers, rapporten en AI-uitleg worden nooit over accounts heen opgeteld. De balk onder de filters laat zien welk account je bekijkt."),
       T("• De knop <b>$ / % / R</b> schakelt elk cijfer en elke grafiek: dollars, procent van je account of R-veelvouden van je geplande risico."),
-      T("• <b>R</b> is je resultaat gedeeld door je geplande risico per trade. <b>%</b> is je resultaat gedeeld door je startsaldo (bij Samengesteld: je huidige saldo)."),
+      T("• <b>R</b> is je resultaat gedeeld door je geplande risico per trade. <b>%</b> is je resultaat gedeeld door je startsaldo (bij Samengesteld: je huidige saldo). Staat je startsaldo op 0, dan rekent de app met wat je hebt gestort."),
       T("• Rechtsboven wissel je tussen <b>NL en EN</b>. De taal wordt onthouden."),
     ],
   },

@@ -14,10 +14,16 @@ function computeLocal(journal) {
     ...lastCompletedPeriods("week", WEEKS, today).map((p) => ({ kind: "week", ...p })),
     ...lastCompletedPeriods("month", MONTHS, today).map((p) => ({ kind: "month", ...p })),
   ];
-  return periods
-    .map((p) => {
-      const data = buildReport({ trades: journal.trades, accounts: journal.accounts, tz, kind: p.kind, start: p.start, end: p.end });
-      return data ? { id: `${p.kind}:${p.key}`, kind: p.kind, periodKey: p.key, periodStart: p.start, periodEnd: p.end, data, createdAt: Date.now() } : null;
+  // Elk account zijn eigen rapporten, net als op de server.
+  return journal.accounts
+    .flatMap((account) => {
+      const trades = journal.trades.filter((t) => t.accountId === account.id);
+      return periods.map((p) => {
+        const data = buildReport({ trades, accounts: [account], tz, kind: p.kind, start: p.start, end: p.end });
+        return data
+          ? { id: `${account.id}:${p.kind}:${p.key}`, accountId: account.id, kind: p.kind, periodKey: p.key, periodStart: p.start, periodEnd: p.end, data, createdAt: Date.now() }
+          : null;
+      });
     })
     .filter(Boolean)
     .sort((a, b) => (a.periodStart < b.periodStart ? 1 : -1));

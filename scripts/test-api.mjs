@@ -437,6 +437,25 @@ ok("the overview only holds active clients, not admins", r.json.items.every((i) 
 r = await rita.req("GET", "/api/admin/reports/latest");
 ok("a client cannot use the admin overview", r.status === 403);
 
+// --- elk account een eigen rapport
+await rita.req("PUT", "/api/accounts/rb", { ...account("rb"), name: "Tweede" });
+await rita.req("POST", "/api/trades/bulk", { trades: [rt("x1", "rb", 500, midWeek(9)), rt("x2", "rb", -50, midWeek(13))] });
+r = await rita.req("GET", "/api/reports");
+const weekA = r.json.reports.find((x) => x.kind === "week" && x.periodKey === lastWeek.key && x.accountId === "ra");
+const weekB = r.json.reports.find((x) => x.kind === "week" && x.periodKey === lastWeek.key && x.accountId === "rb");
+ok("each account gets its own weekly report", weekA && weekB && weekA.id !== weekB.id);
+ok("the first account's report is not mixed with the second", weekA.data.kpis.trades === 7 && Math.abs(weekA.data.kpis.net - 160) < 1e-9, JSON.stringify(weekA?.data.kpis));
+ok("the second account's report has only its own trades", weekB.data.kpis.trades === 2 && Math.abs(weekB.data.kpis.net - 450) < 1e-9, JSON.stringify(weekB?.data.kpis));
+r = await admin.req("GET", "/api/admin/reports/latest");
+const ritaItems = r.json.items.filter((i) => i.user.name === "Rita");
+ok("the admin overview has a line per account", ritaItems.length === 2 && ritaItems.some((i) => i.account.name === "Tweede"), JSON.stringify(ritaItems.map((i) => i.account)));
+r = await admin.req("GET", "/api/admin/users");
+const ritaUser = r.json.users.find((u) => u.email === "rita@example.com");
+ok("the client list shows each account separately", ritaUser.accountList.length === 2 && ritaUser.accountList.find((a) => a.id === "rb").trades === 2 && ritaUser.accountList.find((a) => a.id === "ra").trades === 8, JSON.stringify(ritaUser.accountList));
+await rita.req("DELETE", "/api/accounts/rb");
+r = await rita.req("GET", "/api/reports");
+ok("reports of a deleted account disappear", !r.json.reports.some((x) => x.accountId === "rb"));
+
 // --- AI-uitleg bij een rapport
 const stub = createAiStub();
 delete process.env.ANTHROPIC_API_KEY;

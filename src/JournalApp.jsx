@@ -9,6 +9,7 @@ import { JournalView, cursorFor } from "./views/JournalView.jsx";
 import { TradesView } from "./views/TradesView.jsx";
 import { StatsView } from "./views/StatsView.jsx";
 import { ImportView } from "./views/ImportView.jsx";
+import { resolveAccountId } from "./lib/model.js";
 import { AccountBanner } from "./components/AccountBanner.jsx";
 import { ReportsView } from "./views/ReportsView.jsx";
 import { useReports } from "./state/useReports.js";
@@ -56,7 +57,10 @@ export default function JournalApp({ journal, user = null, tab, basePath = "", r
     [basePath]
   );
 
-  const ctx = useScope({ accounts, trades, settings });
+  // Elk account is een eigen journal: de getoonde keuze is altijd één account.
+  const accountId = useMemo(() => resolveAccountId(accounts, trades, settings.accountId), [accounts, trades, settings.accountId]);
+  const viewSettings = useMemo(() => ({ ...settings, accountId }), [settings, accountId]);
+  const ctx = useScope({ accounts, trades, settings: viewSettings });
   const { tz } = ctx;
 
   const cursor = calendarCursor || cursorFor(ctx.stats.days.length ? ctx.stats.days[ctx.stats.days.length - 1].date : ctx.today);
@@ -215,13 +219,13 @@ export default function JournalApp({ journal, user = null, tab, basePath = "", r
           </p>
         )}
 
-        {view !== "import" && view !== "reports" && <FilterBar accounts={accounts} settings={settings} onChange={updateSettings} tz={tz} />}
+        {view !== "import" && view !== "reports" && <FilterBar accounts={accounts} settings={viewSettings} onChange={updateSettings} tz={tz} />}
         {view !== "import" && view !== "reports" && (
-          <AccountBanner accounts={accounts} accountId={settings.accountId} balances={accountBalances} counts={tradeCounts} onPick={(accountId) => updateSettings({ accountId })} />
+          <AccountBanner accounts={accounts} accountId={accountId} balances={accountBalances} counts={tradeCounts} />
         )}
 
         {view === "journal" && (
-          <JournalView ctx={ctx} settings={settings} onPickDay={pickDay} onOpenTrade={openTrade} calendarCursor={cursor} setCalendarCursor={setCalendarCursor} />
+          <JournalView ctx={ctx} settings={viewSettings} onPickDay={pickDay} onOpenTrade={openTrade} calendarCursor={cursor} setCalendarCursor={setCalendarCursor} />
         )}
         {view === "trades" && (
           <TradesView
@@ -238,8 +242,8 @@ export default function JournalApp({ journal, user = null, tab, basePath = "", r
             readOnly={readOnly}
           />
         )}
-        {view === "stats" && <StatsView ctx={ctx} settings={settings} />}
-        {view === "reports" && <ReportsView reports={reportData.reports} loading={reportData.loading} error={reportData.error} name={readOnly ? journal.owner?.name : null} aiEnabled={reportData.aiEnabled} onGenerateAi={reportData.generateAi} />}
+        {view === "stats" && <StatsView ctx={ctx} settings={viewSettings} />}
+        {view === "reports" && <ReportsView reports={reportData.reports} loading={reportData.loading} error={reportData.error} name={readOnly ? journal.owner?.name : null} aiEnabled={reportData.aiEnabled} onGenerateAi={reportData.generateAi} accounts={accounts} accountId={accountId} onPickAccount={(id) => updateSettings({ accountId: id })} />}
         {view === "import" && (
           <ImportView
             journal={journal}
@@ -253,7 +257,7 @@ export default function JournalApp({ journal, user = null, tab, basePath = "", r
       {form && !readOnly && (
         <TradeForm
           accounts={accounts}
-          defaultAccountId={settings.accountId !== "all" ? settings.accountId : undefined}
+          defaultAccountId={accountId !== "all" ? accountId : undefined}
           initial={form.trade}
           tz={tz}
           knownSymbols={knownSymbols}

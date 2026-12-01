@@ -141,6 +141,20 @@ export const MIGRATIONS = [
       )`,
     ],
   },
+  {
+    // Rapporten en AI-uitleg per account in plaats van over alle accounts samen. Oude rapporten worden opnieuw berekend.
+    id: "005_reports_per_account",
+    statements: [
+      `DELETE FROM report_ai`,
+      `DELETE FROM reports`,
+      `ALTER TABLE reports ADD COLUMN IF NOT EXISTS account_id text NOT NULL DEFAULT ''`,
+      `ALTER TABLE reports DROP CONSTRAINT IF EXISTS reports_user_id_kind_period_key_key`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS reports_account_period_idx ON reports(user_id, account_id, kind, period_key)`,
+      `ALTER TABLE report_ai ADD COLUMN IF NOT EXISTS account_id text NOT NULL DEFAULT ''`,
+      `ALTER TABLE report_ai DROP CONSTRAINT IF EXISTS report_ai_user_id_kind_period_key_lang_key`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS report_ai_account_period_idx ON report_ai(user_id, account_id, kind, period_key, lang)`,
+    ],
+  },
 ];
 
 // `run(text, params)` voert één statement uit en geeft rijen terug.

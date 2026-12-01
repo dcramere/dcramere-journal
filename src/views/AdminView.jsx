@@ -45,6 +45,23 @@ function Cell({ label, children, color }) {
 
 const GRID = "md:grid-cols-[minmax(0,2.2fr)_repeat(2,minmax(0,1fr))_repeat(2,minmax(0,0.7fr))_repeat(2,minmax(0,1fr))_13rem]";
 
+// Cijfers van één account: trades, win %, resultaat 30 dagen en totaal.
+function AccountCells({ a }) {
+  const decided = a.wins + a.losses;
+  return (
+    <>
+      <Cell label={tr("Trades")}>{a.trades}</Cell>
+      <Cell label={tr("Win %")}>{decided ? pct(a.wins / decided) : "—"}</Cell>
+      <Cell label={tr("Resultaat 30d")} color={a.trades30 ? toneColor(a.net30) : undefined}>
+        {a.trades30 ? money(a.net30, { sign: true, dec: 0 }) : "—"}
+      </Cell>
+      <Cell label={tr("Resultaat totaal")} color={a.trades ? toneColor(a.net) : undefined}>
+        {a.trades ? money(a.net, { sign: true, dec: 0 }) : "—"}
+      </Cell>
+    </>
+  );
+}
+
 export function AdminView({ currentUserId }) {
   const [users, setUsers] = useState(null);
   const [error, setError] = useState("");
@@ -156,17 +173,27 @@ export function AdminView({ currentUserId }) {
           <Empty>{tr("Nog geen weekrapporten. Ze verschijnen zodra een klant in een afgeronde week trades heeft gelogd.")}</Empty>
         ) : (
           <div className="flex flex-col">
-            {weekly.map(({ user: u, report }) => {
+            {weekly.map(({ user: u, account, report }) => {
               const d = report.data;
               const good = d.good[0] ? insightText(d.good[0], d.kind) : d.habit && d.habit.tone === "good" ? habitText(d.habit) : null;
               const improve = d.improve[0] ? insightText(d.improve[0], d.kind) : d.habit && d.habit.tone === "improve" ? habitText(d.habit) : null;
-              const label = tr("Weekrapport {label}", { label: periodLabel("week", report.periodKey, report.periodStart, report.periodEnd) });
+              const label = `${tr("Weekrapport {label}", { label: periodLabel("week", report.periodKey, report.periodStart, report.periodEnd) })}${account?.name ? ` · ${account.name}` : ""}`;
               return (
-                <div key={u.id} className="grid gap-x-3 gap-y-1 py-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,3fr)_auto] items-start" style={{ borderTop: `1px solid ${COLORS.grid}` }}>
+                <div key={`${u.id}:${account?.id || ""}`} className="grid gap-x-3 gap-y-1 py-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,3fr)_auto] items-start" style={{ borderTop: `1px solid ${COLORS.grid}` }}>
                   <div className="min-w-0">
                     <div className="text-sm font-semibold truncate" style={{ color: COLORS.text }}>
                       {u.name}
                     </div>
+                    {account?.name && (
+                      <div className="text-[11px] truncate flex items-center gap-1.5" style={{ color: COLORS.textMuted }}>
+                        {account.name}
+                        {account.type && (
+                          <span className="text-[9px] tracking-widest rounded px-1 py-px" style={{ color: COLORS.gold, border: `1px solid ${COLORS.gold}`, fontFamily: MONO }}>
+                            {account.type}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     <div className="text-xs" style={{ color: toneColor(d.kpis.net), fontFamily: MONO }}>
                       {money(d.kpis.net, { sign: true, dec: 0 })} · {d.kpis.trades} trades · {pct(d.kpis.winRate)}
                     </div>
@@ -251,8 +278,9 @@ export function AdminView({ currentUserId }) {
           <Empty>{tr("Geen klanten gevonden.")}</Empty>
         ) : (
           rows.map((u) => {
-            const decided = u.wins + u.losses;
             const self = u.id === currentUserId;
+            const list = u.accountList || [];
+            const single = list.length <= 1 ? list[0] || { trades: u.trades, wins: u.wins, losses: u.losses, trades30: u.trades30, net30: u.net30, net: u.net } : null;
             return (
               <div
                 key={u.id}
@@ -279,14 +307,16 @@ export function AdminView({ currentUserId }) {
                 </div>
                 <Cell label={tr("Laatst ingelogd")}>{relativeDay(u.lastLoginAt)}</Cell>
                 <Cell label={tr("Laatste trade")}>{relativeDay(u.lastTradeAt)}</Cell>
-                <Cell label={tr("Trades")}>{u.trades}</Cell>
-                <Cell label={tr("Win %")}>{decided ? pct(u.wins / decided) : "—"}</Cell>
-                <Cell label={tr("Resultaat 30d")} color={u.trades30 ? toneColor(u.net30) : undefined}>
-                  {u.trades30 ? money(u.net30, { sign: true, dec: 0 }) : "—"}
-                </Cell>
-                <Cell label={tr("Resultaat totaal")} color={u.trades ? toneColor(u.net) : undefined}>
-                  {u.trades ? money(u.net, { sign: true, dec: 0 }) : "—"}
-                </Cell>
+                {single ? (
+                  <AccountCells a={single} />
+                ) : (
+                  <>
+                    <Cell label={tr("Trades")}>—</Cell>
+                    <Cell label={tr("Win %")}>—</Cell>
+                    <Cell label={tr("Resultaat 30d")}>—</Cell>
+                    <Cell label={tr("Resultaat totaal")}>{tr("per account")}</Cell>
+                  </>
+                )}
                 <div className="col-span-2 md:col-span-1 flex gap-2 md:justify-end">
                   <a
                     href={self ? "#/journal" : `#/admin/user/${u.id}/journal`}
@@ -306,6 +336,23 @@ export function AdminView({ currentUserId }) {
                     </Button>
                   )}
                 </div>
+                {!single &&
+                  list.map((a) => (
+                    <div key={a.id} className={`col-span-2 md:col-span-full grid grid-cols-2 ${GRID} gap-x-3 gap-y-1 items-center rounded-lg px-3 py-2`} style={{ background: COLORS.inputBg }}>
+                      <div className="col-span-2 md:col-span-1 min-w-0 flex items-center gap-2">
+                        <span className="text-xs font-semibold truncate" style={{ color: COLORS.text }}>
+                          {a.name}
+                        </span>
+                        <span className="text-[9px] tracking-widest rounded px-1.5 py-0.5" style={{ color: COLORS.gold, border: `1px solid ${COLORS.gold}`, fontFamily: MONO }}>
+                          {a.type}
+                        </span>
+                      </div>
+                      <span className="hidden md:block" />
+                      <Cell label={tr("Laatste trade")}>{relativeDay(a.lastTradeAt)}</Cell>
+                      <AccountCells a={a} />
+                      <span className="hidden md:block" />
+                    </div>
+                  ))}
               </div>
             );
           })

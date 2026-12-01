@@ -9,6 +9,7 @@ import { JournalView, cursorFor } from "./views/JournalView.jsx";
 import { TradesView } from "./views/TradesView.jsx";
 import { StatsView } from "./views/StatsView.jsx";
 import { ImportView } from "./views/ImportView.jsx";
+import { AccountBanner } from "./components/AccountBanner.jsx";
 import { ReportsView } from "./views/ReportsView.jsx";
 import { useReports } from "./state/useReports.js";
 import { setLang, tr } from "./i18n.js";
@@ -215,6 +216,9 @@ export default function JournalApp({ journal, user = null, tab, basePath = "", r
         )}
 
         {view !== "import" && view !== "reports" && <FilterBar accounts={accounts} settings={settings} onChange={updateSettings} tz={tz} />}
+        {view !== "import" && view !== "reports" && (
+          <AccountBanner accounts={accounts} accountId={settings.accountId} balances={accountBalances} counts={tradeCounts} onPick={(accountId) => updateSettings({ accountId })} />
+        )}
 
         {view === "journal" && (
           <JournalView ctx={ctx} settings={settings} onPickDay={pickDay} onOpenTrade={openTrade} calendarCursor={cursor} setCalendarCursor={setCalendarCursor} />

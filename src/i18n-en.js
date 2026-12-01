@@ -746,5 +746,17 @@ export const EN = {
   "Het saldo van ‘{name}’ komt onder nul": "The balance of ‘{name}’ drops below zero",
   "Volgens je trades zakte het laagste punt naar {v} op {d}. Dat kan niet op een echte rekening, dus er ontbreken waarschijnlijk stortingen of trades. Vergelijk het saldo met dat van je broker en controleer ‘Stortingen en opnames’ en je geïmporteerde bestanden. Tot dat klopt, zijn saldo, percentages en terugval onbetrouwbaar.": "According to your trades the lowest point fell to {v} on {d}. That cannot happen on a real account, so deposits or trades are probably missing. Compare the balance with your broker's and check ‘Deposits and withdrawals’ and your imported files. Until that is right, balance, percentages and drawdown are unreliable.",
   "Melding verbergen": "Hide notice",
-  "Per rij komt één gesloten positie binnen met instap, uitstap en resultaat. Stortingen, opnames, financieringskosten en dividendcorrecties komen bij ‘Stortingen en opnames’, zodat je saldo gelijk blijft aan dat van TradeNation. Bestanden met tabs, Excel-notatie of UTF-16 worden automatisch goed gelezen.": "Each row brings in one closed position with entry, exit and result. Deposits, withdrawals, funding charges and dividend adjustments go under ‘Deposits and withdrawals’, so your balance stays equal to TradeNation's. Files with tabs, Excel notation or UTF-16 are read correctly automatically."
+  "Per rij komt één gesloten positie binnen met instap, uitstap en resultaat. Stortingen, opnames, financieringskosten en dividendcorrecties komen bij ‘Stortingen en opnames’, zodat je saldo gelijk blijft aan dat van TradeNation. Bestanden met tabs, Excel-notatie of UTF-16 worden automatisch goed gelezen.": "Each row brings in one closed position with entry, exit and result. Deposits, withdrawals, funding charges and dividend adjustments go under ‘Deposits and withdrawals’, so your balance stays equal to TradeNation's. Files with tabs, Excel notation or UTF-16 are read correctly automatically.",
+  "geen gepland risico": "no planned risk",
+  "{v} per trade": "{v} per trade",
+  "{p}% van je saldo": "{p}% of your balance",
+  "{p}% van je startsaldo (≈ {v})": "{p}% of your starting balance (≈ {v})",
+  "{p}% van je stortingen (≈ {v})": "{p}% of your deposits (≈ {v})",
+  "Alle accounts samen ({n})": "All accounts together ({n})",
+  "Alleen dit account bekijken": "View only this account",
+  "Kapitaal": "Capital",
+  "Risico": "Risk",
+  "{s} start, {d} gestort/opgenomen": "{s} start, {d} deposited/withdrawn",
+  "{s} start": "{s} start",
+  "{d} netto gestort": "{d} deposited (net)"
 };

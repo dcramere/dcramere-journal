@@ -274,7 +274,7 @@ function AccountCard({ account, tradeCount, balance, tz, onImportFile, onUpdate,
             <li>{tr("Kies hierboven de tijdzone waarin je TradeNation-platform de tijden toont, en sleep het bestand in het vak.")}</li>
           </ol>
           <p className="text-[11px] mt-2" style={{ color: COLORS.textMuted }}>
-            {tr("Per rij komt één gesloten positie binnen met instap, uitstap en resultaat. Stortingen en opnames worden bij ‘Stortingen en opnames’ gezet. Een UTF-16-bestand, zoals TradeNation dat maakt, wordt automatisch goed gelezen.")}
+            {tr("Per rij komt één gesloten positie binnen met instap, uitstap en resultaat. Stortingen, opnames, financieringskosten en dividendcorrecties komen bij ‘Stortingen en opnames’, zodat je saldo gelijk blijft aan dat van TradeNation. Bestanden met tabs, Excel-notatie of UTF-16 worden automatisch goed gelezen.")}
           </p>
         </Collapse>
         <Collapse title={tr("Instellingen")}>

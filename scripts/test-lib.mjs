@@ -1,7 +1,7 @@
 // Tests voor de rekenlaag (statistieken, CSV, tijdzones, migratie).  npm run test:lib
 import { makeAccount, enrich, migrateEntries, openingCapital, riskBase } from "../src/lib/model.js";
 import { negativeBalances, riskBands, computeStats, balanceSeries, growthStats, daysToTarget, projectBalance, kelly, monteCarlo, riskOfRuin } from "../src/lib/metrics.js";
-import { importCsv, exportCsv, parseMoney, decodeCsvBytes } from "../src/lib/csv.js";
+import { importCsv, exportCsv, parseMoney, decodeCsvBytes, parseCsv } from "../src/lib/csv.js";
 import { wallToEpoch, partsInTz, marketDaysBetween } from "../src/lib/tz.js";
 import { rootSymbol, pointValue } from "../src/lib/contracts.js";
 import { buildReport, isoWeekKey, lastCompletedPeriods, previousPeriod } from "../src/lib/report.js";
@@ -327,6 +327,23 @@ eq("balance warning: enough money gives none", negativeBalances(enrich([lowTrade
 const paper = { ...lowAcc, id: "pp1", type: "PAPER" };
 eq("balance warning: paper accounts are skipped", negativeBalances(enrich([lowTrade("n2", "2026-10-06", -190, paper)], [paper], TZ), [paper]).length, 0);
 eq("balance warning: no trades, no warning", negativeBalances([], [lowAcc]).length, 0);
+
+// TradeNation met tabs en Excel-tekstcellen (="..."), plus financiering en dividend
+const tnTab = [
+  ["Transaction Date", "Serial", "Action", "Description", "Amount", "Open date", "Opening", "Closing", "P/L", "Status", "Balance", "Currency"].map((h) => `="${h}"`).join("\t"),
+  ['="01/12/2026 15:46:07"', "3", '="Trade Receivable"', '="US Tech 100"', "0.30", '="01/12/2026 15:44:24"', "27330.200000", "27348.800000", "5.58", '=""', "105.32", '="USD"'].join("\t"),
+  ['="30/11/2026 22:01:06"', "2", '="Funding Charges"', '="US 500 (Per 1.0)"', "", '="30/11/2026 22:01:06"', "0.000000", "0.000000", "-1.22", '=""', "99.74", '="USD"'].join("\t"),
+  ['="29/11/2026 22:39:24"', "1", '="Trading Adjustment(Div)"', '="US 500 (Per 1.0)"', "", '="29/11/2026 22:39:24"', "0.000000", "0.000000", "0.96", '=""', "100.96", '="USD"'].join("\t"),
+  ['="29/11/2026 10:00:00"', "0", '="Fund receivable"', '="Online Transfer Cash In"', "", '="29/11/2026 10:00:00"', "0.000000", "0.000000", "100.00", '=""', "100.00", '="USD"'].join("\t"),
+].join("\r\n");
+const tnT = importCsv(decodeCsvBytes(Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(tnTab, "utf16le")])), { accountId: "a", tz: "UTC" });
+eq("tradenation tabs: recognised", tnT.format, "TradeNation");
+eq("tradenation tabs: the trade is read without the = signs", `${tnT.trades.length}|${tnT.trades[0].symbol}|${tnT.trades[0].pnl}|${tnT.trades[0].entryPrice}`, "1|US Tech 100|5.58|27330.2");
+eq("tradenation tabs: deposit, funding and dividend are all booked", tnT.adjustments.map((a) => a.amount).join(","), "-1.22,0.96,100");
+eq("tradenation tabs: the balance matches the file", Math.round((tnT.trades[0].pnl + tnT.adjustments.reduce((s, a) => s + a.amount, 0)) * 100) / 100, 105.32);
+eq("tradenation tabs: funding is labelled", /Funding Charges \(US 500/.test(tnT.adjustments[0].note), true);
+eq("csv: a normal comma file still works", parseCsv("a,b\n1,2")[1].join("|"), "1|2");
+eq("csv: a value that only starts with = and no quote is kept", parseCsv("a\n=x")[1][0], "=x");
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 process.exit(fails ? 1 : 0);

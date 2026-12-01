@@ -21,7 +21,9 @@ export function decodeCsvBytes(buffer) {
 export function parseCsv(text) {
   const src = String(text).replace(/^﻿/, "");
   const firstLine = src.split(/\r?\n/, 1)[0] || "";
-  const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";" : ",";
+  // Scheidingsteken: het meest voorkomende van komma, puntkomma en tab in de kopregel (TradeNation gebruikt soms tabs).
+  const count = (ch) => firstLine.split(ch).length - 1;
+  const delimiter = [",", ";", "\t"].reduce((best, ch) => (count(ch) > count(best) ? ch : best), ",");
   const rows = [];
   let row = [];
   let field = "";
@@ -39,6 +41,8 @@ export function parseCsv(text) {
       } else {
         field += c;
       }
+    } else if (c === "=" && field === "" && src[i + 1] === '"') {
+      // Excel-tekstnotatie ="waarde": het isgelijkteken hoort niet bij de waarde.
     } else if (c === '"') {
       quoted = true;
     } else if (c === delimiter) {
@@ -345,10 +349,18 @@ function fromTradeNation(rows, idx, { accountId, tz }) {
     const action = String(r[col.action] || "").trim();
     const closed = parseDayFirstTimestamp(r[col.closed], tz);
     const pnl = parseMoney(r[col.pnl]);
-    if (/^fund/i.test(action)) {
+    if (/^fund\s+(receivable|payable)/i.test(action)) {
       if (closed == null || !pnl) return;
       const note = String(r[col.symbol] || action).trim();
       adjustments.push({ date: partsInTz(closed, tz).date, amount: /payable/i.test(action) ? -Math.abs(pnl) : Math.abs(pnl), note: `TradeNation: ${note}` });
+      return;
+    }
+    // Financieringskosten, teruggaven en dividendcorrecties: geen trade, wel geld op de rekening. Zo blijft het saldo gelijk aan
+    // dat van TradeNation. Ze staan bij 'Stortingen en opnames' met een eigen omschrijving.
+    if (/^(funding|trading adjustment)/i.test(action)) {
+      if (closed == null || !pnl) return;
+      const what = String(r[col.symbol] || "").trim();
+      adjustments.push({ date: partsInTz(closed, tz).date, amount: pnl, note: `TradeNation: ${action}${what ? ` (${what})` : ""}` });
       return;
     }
     if (!/^trade/i.test(action)) {

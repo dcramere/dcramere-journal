@@ -21,7 +21,7 @@ function firstTwo(a) {
     id: "firstTwo",
     title: tr("1. Hoe vormen mijn eerste twee trades mijn dag?"),
     help: tr("De handelsdagen zijn gegroepeerd op de uitkomst van de eerste twee trades, in de volgorde waarin je ze opende. Gemiddelden vanaf trade 3 tellen alleen de dagen waarop je een derde trade nam."),
-    lead: best ? tr("De meeste groene dagen volgen na {g}: {p} van die {n} dagen eindigde in de plus.", { g: names[best.key], p: per(best.greenShare), n: best.days }) : tr("Er zijn nog geen dagen met twee trades."),
+    lead: best ? tr("De meeste groene dagen volgen na {g}: {p} groen (aantal dagen: {n}).", { g: names[best.key], p: per(best.greenShare), n: best.days }) : tr("Er zijn nog geen dagen met twee trades."),
     tables: [
       {
         head: [tr("Eerste twee"), tr("Dagen"), tr("Gem. na twee"), tr("Derde genomen"), tr("Win % trade 3"), tr("Gem. trade 3"), tr("Gem. vanaf trade 3"), tr("Groene dagen")],
@@ -80,7 +80,7 @@ function givebackSection(a) {
     title: tr("4. Hoeveel van mijn winst tijdens de dag houd ik over?"),
     help: tr("Per dag het hoogste gerealiseerde resultaat na een gesloten trade, tegenover het resultaat bij het sluiten van de dag. Het verschil is wat je teruggaf."),
     lead: x.days
-      ? tr("Op {n} dagen stond je minstens {t} in de plus. De mediaan van wat je daarna teruggaf is {v}.", { n: x.days, t: money(x.threshold, { dec: 0 }), v: abs(x.medianGiveback) })
+      ? tr("Dagen waarop je minstens {t} in de plus stond: {n}. De mediaan van wat je daarna teruggaf is {v}.", { n: x.days, t: money(x.threshold, { dec: 0 }), v: abs(x.medianGiveback) })
       : tr("Er was nog geen dag waarop je minstens {t} in de plus stond. Kies een lagere drempel.", { t: money(x.threshold, { dec: 0 }) }),
     tables: x.days
       ? [
@@ -111,7 +111,7 @@ function comebackSection(a) {
     title: tr("5. Wat kost een comeback mij?"),
     help: tr("Alle dagen waarop je eerste trade verloor. Herstel betekent dat je dagresultaat daarna weer op nul of hoger kwam."),
     lead: x.days
-      ? tr("Op {n} dagen verloor je eerste trade. Je kwam {r} keer terug op nul en eindigde {g} keer groen. Al je trades daarna brachten samen {v}.", { n: x.days, r: x.recovered, g: x.green, v: usd(x.restNet) })
+      ? tr("Dagen waarop je eerste trade verloor: {n}. Terug op nul: {r} keer, groen geëindigd: {g} keer. Al je trades na die eerste brachten samen {v}.", { n: x.days, r: x.recovered, g: x.green, v: usd(x.restNet) })
       : tr("Er was nog geen dag waarop je eerste trade verloor."),
     tables: x.days
       ? [

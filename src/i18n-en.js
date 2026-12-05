@@ -766,7 +766,6 @@ export const EN = {
   "verlies–verlies": "loss–loss",
   "1. Hoe vormen mijn eerste twee trades mijn dag?": "1. How do the first two trades shape my day?",
   "De handelsdagen zijn gegroepeerd op de uitkomst van de eerste twee trades, in de volgorde waarin je ze opende. Gemiddelden vanaf trade 3 tellen alleen de dagen waarop je een derde trade nam.": "Trading days are grouped by how the first two trades went, in the order you opened them. Averages from trade 3 onward only count days on which you took a third trade.",
-  "De meeste groene dagen volgen na {g}: {p} van die {n} dagen eindigde in de plus.": "The most green days follow {g}: {p} of those {n} days finished green.",
   "Er zijn nog geen dagen met twee trades.": "There are no days with two trades yet.",
   "Eerste twee": "First two",
   "Gem. na twee": "Avg after two",
@@ -795,7 +794,6 @@ export const EN = {
   "Gem. per trade": "Avg per trade",
   "4. Hoeveel van mijn winst tijdens de dag houd ik over?": "4. How much of my intraday profit do I keep?",
   "Per dag het hoogste gerealiseerde resultaat na een gesloten trade, tegenover het resultaat bij het sluiten van de dag. Het verschil is wat je teruggaf.": "For each day, the highest realized result after a closed trade against the result at the close of the day. The difference is what you gave back.",
-  "Op {n} dagen stond je minstens {t} in de plus. De mediaan van wat je daarna teruggaf is {v}.": "On {n} days you were at least {t} up. The median of what you then gave back is {v}.",
   "Er was nog geen dag waarop je minstens {t} in de plus stond. Kies een lagere drempel.": "There has been no day on which you were at least {t} up. Pick a lower threshold.",
   "Mediaan teruggegeven": "Median giveback",
   "Gesloten op het hoogste punt": "Closed at the high",
@@ -807,7 +805,6 @@ export const EN = {
   "Teruggegeven": "Given back",
   "5. Wat kost een comeback mij?": "5. What does a comeback cost me?",
   "Alle dagen waarop je eerste trade verloor. Herstel betekent dat je dagresultaat daarna weer op nul of hoger kwam.": "All days on which your first trade lost. Recovery means your day result later got back to zero or higher.",
-  "Op {n} dagen verloor je eerste trade. Je kwam {r} keer terug op nul en eindigde {g} keer groen. Al je trades daarna brachten samen {v}.": "On {n} days your first trade lost. You got back to zero {r} times and finished green {g} times. All your trades after it brought {v} combined.",
   "Er was nog geen dag waarop je eerste trade verloor.": "There has been no day on which your first trade lost.",
   "Terug op nul": "Back to breakeven",
   "Groen geëindigd": "Finished green",
@@ -864,5 +861,8 @@ export const EN = {
   "{a} · {n} trades op {d} handelsdagen, {f} t/m {t} · tijden in New York (ET) · netto resultaat": "{a} · {n} trades on {d} trading days, {f} to {t} · New York time (ET) · net result",
   "Drempel": "Threshold",
   "Analyse": "Analysis",
-  "• <b>Analyse</b> (naast Wekelijks en Maandelijks) beantwoordt acht vragen over het hele journal van het gekozen account: je eerste twee trades, na twee verliezen, trades na de derde, teruggegeven dagwinst, comebacks, ES tegenover NQ, de kosten van grote verliezen en of je beter wordt of groter handelt. Met <b>Kopieer als tekst</b> stuur je alles door.": "• <b>Analysis</b> (next to Weekly and Monthly) answers eight questions over the whole journal of the chosen account: your first two trades, after two losses, trades after the third, intraday profit given back, comebacks, ES against NQ, the cost of large losses and whether you are improving or trading bigger. <b>Copy as text</b> lets you forward it all."
+  "• <b>Analyse</b> (naast Wekelijks en Maandelijks) beantwoordt acht vragen over het hele journal van het gekozen account: je eerste twee trades, na twee verliezen, trades na de derde, teruggegeven dagwinst, comebacks, ES tegenover NQ, de kosten van grote verliezen en of je beter wordt of groter handelt. Met <b>Kopieer als tekst</b> stuur je alles door.": "• <b>Analysis</b> (next to Weekly and Monthly) answers eight questions over the whole journal of the chosen account: your first two trades, after two losses, trades after the third, intraday profit given back, comebacks, ES against NQ, the cost of large losses and whether you are improving or trading bigger. <b>Copy as text</b> lets you forward it all.",
+  "De meeste groene dagen volgen na {g}: {p} groen (aantal dagen: {n}).": "The most green days follow {g}: {p} green (days: {n}).",
+  "Dagen waarop je eerste trade verloor: {n}. Terug op nul: {r} keer, groen geëindigd: {g} keer. Al je trades na die eerste brachten samen {v}.": "Days on which your first trade lost: {n}. Back to breakeven: {r} times, finished green: {g} times. All your trades after that first one brought {v} combined.",
+  "Dagen waarop je minstens {t} in de plus stond: {n}. De mediaan van wat je daarna teruggaf is {v}.": "Days on which you were at least {t} up: {n}. The median of what you then gave back is {v}."
 };

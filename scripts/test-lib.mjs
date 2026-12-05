@@ -7,6 +7,7 @@ import { rootSymbol, pointValue } from "../src/lib/contracts.js";
 import { buildReport, isoWeekKey, lastCompletedPeriods, previousPeriod } from "../src/lib/report.js";
 import * as L from "../src/lib/layout.js";
 import * as N from "../src/lib/news.js";
+import { analyse, familyOf, median } from "../src/lib/analysis.js";
 import { buildAiFacts } from "../server/ai.js";
 
 let fails = 0;
@@ -344,6 +345,47 @@ eq("tradenation tabs: the balance matches the file", Math.round((tnT.trades[0].p
 eq("tradenation tabs: funding is labelled", /Funding Charges \(US 500/.test(tnT.adjustments[0].note), true);
 eq("csv: a normal comma file still works", parseCsv("a,b\n1,2")[1].join("|"), "1|2");
 eq("csv: a value that only starts with = and no quote is kept", parseCsv("a\n=x")[1][0], "=x");
+
+// Diepe analyse (de acht prestatievragen), met een klein bedacht account
+const anAcc = makeAccount({ name: "An", startBalance: 1000, riskUnit: "$", riskValue: 100 });
+let anN = 0;
+const anT = (day, h, pnl, symbol = "MNQ", qty = 1) => {
+  const [y, m, d] = day.split("-").map(Number);
+  const open = wallToEpoch(y, m, d, h, 0, 0, TZ);
+  anN += 1;
+  return { id: "an" + anN, accountId: anAcc.id, symbol, direction: "Long", qty, openedAt: open, closedAt: open + 60000, pnl, fees: 0, r: null, setup: "", mood: "", lesson: "" };
+};
+const anTrades = [
+  // dag 1: win, win, verlies, winst
+  anT("2026-10-05", 9, 400), anT("2026-10-05", 10, 200), anT("2026-10-05", 11, -150), anT("2026-10-05", 12, 50, "MES", 2),
+  // dag 2: verlies, verlies, winst, verlies, verlies, verlies
+  anT("2026-10-06", 9, -100), anT("2026-10-06", 10, -100), anT("2026-10-06", 11, 250), anT("2026-10-06", 12, -50), anT("2026-10-06", 13, -50), anT("2026-10-06", 14, -400),
+  // dag 3: verlies, verlies (en stoppen)
+  anT("2026-10-07", 9, -30), anT("2026-10-07", 10, -30),
+  // dag 4: een trade
+  anT("2026-10-08", 9, 100, "ES"),
+  // dag 5: scratch eerst
+  anT("2026-10-09", 9, 0), anT("2026-10-09", 10, 700),
+];
+const an = analyse(anTrades, anAcc);
+const anG = (k) => an.firstTwo.groups.find((x) => x.key === k);
+eq("analysis 1: win-win day", `${anG("ww").days}|${anG("ww").afterTwo}|${anG("ww").tookThird}|${anG("ww").thirdWinRate}|${anG("ww").fromThirdAvg}`, "1|600|1|0|-100");
+eq("analysis 1: loss-loss days", `${anG("ll").days}|${anG("ll").tookThird}|${anG("ll").thirdAvg}|${anG("ll").greenShare}`, "2|1|250|0");
+eq("analysis 1: single and scratch days are separate", `${an.firstTwo.single.days}|${an.firstTwo.scratch.days}`, "1|1");
+eq("analysis 2: next trade after exactly two losses", `${an.afterTwoLosses.times}|${an.afterTwoLosses.trades}|${an.afterTwoLosses.wins}|${an.afterTwoLosses.stopped}`, "3|2|1|1");
+eq("analysis 3: balance with only the first three trades", `${an.afterThird.actual}|${an.afterThird.firstThreeOnly}`, `${1000 + 790}|${1000 + 790 - (50 - 500)}`);
+eq("analysis 3: trade 4, 5 and 6+", an.afterThird.buckets.map((b) => `${b.trades}:${b.net}`).join(" "), "2:0 1:-50 1:-400");
+eq("analysis 4: only days that reached the threshold", `${an.giveback.days}|${an.giveback.medianGiveback}|${an.giveback.atHighDays}`, "2|50|1");
+eq("analysis 4: a lower threshold finds more days", analyse(anTrades, anAcc, { threshold: 40 }).giveback.days, 4);
+eq("analysis 5: first-loss days and comebacks", `${an.comeback.days}|${an.comeback.recovered}|${an.comeback.tradesNeeded}|${an.comeback.neverDays}|${an.comeback.restNet}`, "2|1|2|1|-380");
+eq("analysis 6: micros and CFDs join their family", [familyOf("MNQZ6"), familyOf("MES"), familyOf("US TECH 100"), familyOf("US 500 (Per 1.0)"), familyOf("EUR/USD")].join(), "NQ,ES,NQ,ES,");
+eq("analysis 6: ES and NQ are counted", an.instruments.families.map((f) => f.trades).join(), "2,13");
+eq("analysis 7: median win", an.lossCost.medianWin, 225);
+eq("analysis 7: the biggest loss in median wins, and its recovery", `${an.lossCost.losses[0].loss}|${(an.lossCost.losses[0].winsErased).toFixed(2)}|${an.lossCost.losses[0].recovered}|${an.lossCost.losses[0].daysToRecover}`, "-400|1.78|true|3");
+eq("analysis 8: windows are half of a short record", `${an.progress.window}|${an.progress.early.trades}|${an.progress.late.trades}`, "7|7|7");
+eq("analysis 8: size and edge explain the whole difference", Math.abs(an.progress.sizeEffect + an.progress.edgeEffect - an.progress.difference) < 1e-9, true);
+eq("analysis: no trades gives nothing", analyse([], anAcc), null);
+eq("median of an even list", median([1, 3, 2, 10]), 2.5);
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 process.exit(fails ? 1 : 0);

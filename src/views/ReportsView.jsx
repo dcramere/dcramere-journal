@@ -6,6 +6,7 @@ import { fixed, money, pct } from "../lib/format.js";
 import { focusText, habitText, headlineText, insightText, periodLabel, previousLabel, reportShareText } from "../lib/reportText.js";
 import { Button, Card, Empty, Segmented, Select } from "../ui/primitives.jsx";
 import { AiExplanation } from "../components/AiExplanation.jsx";
+import { AnalysisView } from "./AnalysisView.jsx";
 
 const usd = (v) => money(v, { sign: true, dec: 0 });
 
@@ -158,7 +159,7 @@ export function ReportCard({ report, name, accountName = null, onShare, aiEnable
   );
 }
 
-export function ReportsView({ reports, loading, error, name, aiEnabled = false, onGenerateAi, accounts = [], accountId, onPickAccount }) {
+export function ReportsView({ reports, loading, error, name, aiEnabled = false, onGenerateAi, accounts = [], accountId, onPickAccount, trades = [] }) {
   const [kind, setKind] = useState("week");
   // Elk account heeft zijn eigen rapporten; er wordt niet over accounts heen opgeteld.
   const list = useMemo(() => reports.filter((r) => r.kind === kind && (!accountId || r.accountId === accountId)), [reports, kind, accountId]);
@@ -178,6 +179,7 @@ export function ReportsView({ reports, loading, error, name, aiEnabled = false, 
           options={[
             { value: "week", label: "Wekelijks" },
             { value: "month", label: "Maandelijks" },
+            { value: "analysis", label: "Analyse" },
           ]}
         />
         {accounts.length > 1 && onPickAccount && (
@@ -193,13 +195,15 @@ export function ReportsView({ reports, loading, error, name, aiEnabled = false, 
         )}
       </div>
 
-      {error && (
+      {error && kind !== "analysis" && (
         <p role="alert" className="text-xs" style={{ color: COLORS.red }}>
           {error}
         </p>
       )}
 
-      {loading && !current ? (
+      {kind === "analysis" ? (
+        <AnalysisView trades={trades} account={accounts.find((a) => a.id === accountId)} name={name} />
+      ) : loading && !current ? (
         <Card>
           <Empty>{tr("Rapporten laden…")}</Empty>
         </Card>
@@ -211,7 +215,7 @@ export function ReportsView({ reports, loading, error, name, aiEnabled = false, 
         <ReportCard key={current.id} report={current} name={name} accountName={accountName} aiEnabled={aiEnabled} onGenerateAi={onGenerateAi} />
       )}
 
-      <p className="text-[11px]" style={{ color: COLORS.textMuted }}>
+      <p className={`text-[11px] ${kind === "analysis" ? "hidden" : ""}`} style={{ color: COLORS.textMuted }}>
         {tr("Het rapport wordt automatisch berekend uit je gelogde trades. Hoe meer trades je logt (en hoe vaker je je emotie invult), hoe betrouwbaarder de conclusies.")}
       </p>
     </div>

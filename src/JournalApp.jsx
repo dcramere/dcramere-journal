@@ -243,7 +243,7 @@ export default function JournalApp({ journal, user = null, tab, basePath = "", r
           />
         )}
         {view === "stats" && <StatsView ctx={ctx} settings={viewSettings} />}
-        {view === "reports" && <ReportsView reports={reportData.reports} loading={reportData.loading} error={reportData.error} name={readOnly ? journal.owner?.name : null} aiEnabled={reportData.aiEnabled} onGenerateAi={reportData.generateAi} accounts={accounts} accountId={accountId} onPickAccount={(id) => updateSettings({ accountId: id })} />}
+        {view === "reports" && <ReportsView reports={reportData.reports} loading={reportData.loading} error={reportData.error} name={readOnly ? journal.owner?.name : null} aiEnabled={reportData.aiEnabled} onGenerateAi={reportData.generateAi} accounts={accounts} accountId={accountId} onPickAccount={(id) => updateSettings({ accountId: id })} trades={trades} />}
         {view === "import" && (
           <ImportView
             journal={journal}

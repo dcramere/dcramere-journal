@@ -410,5 +410,12 @@ const ovBase = anT("2026-10-13", 10, -20);
 const ov = analyse([anT("2026-10-13", 9, -10), ovBase, { ...anT("2026-10-13", 10, -30), openedAt: ovBase.openedAt }], anAcc).afterTwoLosses;
 eq("after two losses: a trade already open does not count as the next one", `${ov.times}|${ov.trades}|${ov.overlapped}`, "1|0|1");
 
+const lateMix = [
+  ...[1, 2, 3].map((h) => anT("2026-10-14", 8 + h, -10)),
+  anT("2026-10-14", 12, -60), anT("2026-10-14", 13, -40), anT("2026-10-14", 14, 300),
+];
+const mixStep = auditReport(analyse(lateMix, anAcc)).chapters.find((c) => c.id === "final").blocks.find((x) => x.type === "steps").items;
+eq("audit: a losing 4th and 5th trade is never called profitable", mixStep.some((x) => /winstgevend maakte/.test(x.text)), false);
+
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 process.exit(fails ? 1 : 0);

@@ -457,7 +457,9 @@ function assessment(a) {
   if (lateTrades.trades)
     changes.push(
       lateTrades.net > 0
-        ? [tr("Volg je vierde en vijfde trade apart."), tr("Die brachten samen {v}. Zoek uit wat die instappen winstgevend maakte.", { v: usd(fourFive) })]
+        ? fourFive > 0
+          ? [tr("Volg je vierde en vijfde trade apart."), tr("Die brachten samen {v}. Zoek uit wat die instappen winstgevend maakte.", { v: usd(fourFive) })]
+          : [tr("Volg je latere trades apart."), tr("Je trades na de derde brachten samen {v}, maar je vierde en vijfde samen {f}. Zoek uit welke instappen het verschil maken.", { v: usd(lateTrades.net), f: usd(fourFive) })]
         : [tr("Begrens het aantal trades per dag."), tr("Je trades na de derde kostten samen {v}.", { v: abs(lateTrades.net) })]
     );
   if (logged < 0.8 || o.missing.setup > 0) changes.push([tr("Leg je setups en emoties vast."), tr("Zonder die gegevens is niet te onderscheiden of het aan je strategie of aan je uitvoering ligt.")]);

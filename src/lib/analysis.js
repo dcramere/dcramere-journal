@@ -272,6 +272,37 @@ function progress(trades) {
   return { window: k, early, late, difference: late.net - early.net, sizeEffect, edgeEffect, perProduct };
 }
 
+// Het algemene beeld voor het begin van het rapport: kerncijfers, long tegenover short, grootste verliezen en wat er in het journal ontbreekt.
+function overview(list, days) {
+  const all = summary(list);
+  const wins = list.filter(isWin);
+  const losses = list.filter(isLoss);
+  const grossWin = net(wins);
+  const grossLoss = net(losses);
+  const missing = (fn) => list.filter(fn).length;
+  const worstDays = [...days].filter((d) => d.net < -EPS).sort((a, b) => a.net - b.net).slice(0, 2);
+  return {
+    ...all,
+    grossWin,
+    grossLoss,
+    profitFactor: grossLoss < -EPS ? grossWin / -grossLoss : null,
+    neededWinRate: all.avgWin != null && all.avgLoss != null ? -all.avgLoss / (all.avgWin - all.avgLoss) : null,
+    largestWin: wins.length ? Math.max(...wins.map((t) => t.pnl)) : null,
+    largestLoss: losses.length ? Math.min(...losses.map((t) => t.pnl)) : null,
+    directions: ["Long", "Short"].map((d) => ({ key: d, ...summary(list.filter((t) => t.direction === d)) })),
+    biggestLosses: [...losses].sort((a, b) => a.pnl - b.pnl).slice(0, 5).map((t) => ({ date: t.day, symbol: t.symbol, direction: t.direction, pnl: t.pnl })),
+    worstDays: worstDays.map((d) => ({ date: d.date, net: d.net, trades: d.trades.length })),
+    missing: {
+      setup: missing((t) => !t.setup),
+      mood: missing((t) => !t.mood),
+      lesson: missing((t) => !t.lesson),
+      r: missing((t) => t.v.R == null),
+      screenshot: missing((t) => !t.hasScreenshot),
+    },
+    fees: sum(list.map((t) => Number(t.fees) || 0)),
+  };
+}
+
 export function analyse(trades, account, { threshold = 500 } = {}) {
   const list = enrich(
     trades.filter((t) => t.accountId === account.id),
@@ -293,6 +324,7 @@ export function analyse(trades, account, { threshold = 500 } = {}) {
     days: days.length,
     from: days[0].date,
     to: days[days.length - 1].date,
+    overview: overview(list, days),
     firstTwo: firstTwo(days),
     afterTwoLosses: afterTwoLosses(days),
     afterThird: afterThird(days, balance),

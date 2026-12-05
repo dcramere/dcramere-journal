@@ -8,6 +8,7 @@ import { buildReport, isoWeekKey, lastCompletedPeriods, previousPeriod } from ".
 import * as L from "../src/lib/layout.js";
 import * as N from "../src/lib/news.js";
 import { analyse, familyOf, median } from "../src/lib/analysis.js";
+import { auditChapters, auditShareText } from "../src/lib/auditText.js";
 import { buildAiFacts } from "../server/ai.js";
 
 let fails = 0;
@@ -386,6 +387,17 @@ eq("analysis 8: windows are half of a short record", `${an.progress.window}|${an
 eq("analysis 8: size and edge explain the whole difference", Math.abs(an.progress.sizeEffect + an.progress.edgeEffect - an.progress.difference) < 1e-9, true);
 eq("analysis: no trades gives nothing", analyse([], anAcc), null);
 eq("median of an even list", median([1, 3, 2, 10]), 2.5);
+
+// Doorlopend rapport
+eq("overview: gross profit, gross loss and profit factor", `${an.overview.grossWin}|${an.overview.grossLoss}|${(an.overview.profitFactor).toFixed(3)}`, "1700|-910|1.868");
+eq("overview: five biggest losses, worst first", `${an.overview.biggestLosses.length}|${an.overview.biggestLosses[0].pnl}`, "5|-400");
+eq("overview: empty journal fields are counted", `${an.overview.missing.mood}|${an.overview.missing.setup}|${an.overview.missing.r}`, "15|15|0");
+const chapters = auditChapters(an);
+eq("report: seven chapters ending in a verdict", `${chapters.length}|${chapters[6].blocks[0].type}`, "7|callout");
+const auditTxt = auditShareText(chapters, "Test");
+eq("report: copy text carries every chapter and no raw placeholders", chapters.every((c) => auditTxt.includes(c.title)) && !/\{[a-z]+\}|undefined|NaN/.test(auditTxt), true);
+const lossOnly = auditChapters(analyse([anT("2026-10-12", 9, -50), anT("2026-10-12", 10, -20)], anAcc));
+eq("report: only losers still gives a report without errors", !/undefined|NaN|\{[a-z]+\}/.test(auditShareText(lossOnly, "x")), true);
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 process.exit(fails ? 1 : 0);

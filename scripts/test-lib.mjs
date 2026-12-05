@@ -8,7 +8,7 @@ import { buildReport, isoWeekKey, lastCompletedPeriods, previousPeriod } from ".
 import * as L from "../src/lib/layout.js";
 import * as N from "../src/lib/news.js";
 import { analyse, familyOf, median } from "../src/lib/analysis.js";
-import { auditChapters, auditShareText } from "../src/lib/auditText.js";
+import { auditReport, auditShareText } from "../src/lib/auditText.js";
 import { buildAiFacts } from "../server/ai.js";
 
 let fails = 0;
@@ -392,12 +392,23 @@ eq("median of an even list", median([1, 3, 2, 10]), 2.5);
 eq("overview: gross profit, gross loss and profit factor", `${an.overview.grossWin}|${an.overview.grossLoss}|${(an.overview.profitFactor).toFixed(3)}`, "1700|-910|1.868");
 eq("overview: five biggest losses, worst first", `${an.overview.biggestLosses.length}|${an.overview.biggestLosses[0].pnl}`, "5|-400");
 eq("overview: empty journal fields are counted", `${an.overview.missing.mood}|${an.overview.missing.setup}|${an.overview.missing.r}`, "15|15|0");
-const chapters = auditChapters(an);
-eq("report: seven chapters ending in a verdict", `${chapters.length}|${chapters[6].blocks[0].type}`, "7|callout");
-const auditTxt = auditShareText(chapters, "Test");
-eq("report: copy text carries every chapter and no raw placeholders", chapters.every((c) => auditTxt.includes(c.title)) && !/\{[a-z]+\}|undefined|NaN/.test(auditTxt), true);
-const lossOnly = auditChapters(analyse([anT("2026-10-12", 9, -50), anT("2026-10-12", 10, -20)], anAcc));
-eq("report: only losers still gives a report without errors", !/undefined|NaN|\{[a-z]+\}/.test(auditShareText(lossOnly, "x")), true);
+const rep8 = auditReport(an);
+eq("audit: eight numbered questions plus the dashboard as 9", rep8.chapters.filter((c) => c.number).map((c) => c.number).join(), "1,2,3,4,5,6,7,8,9");
+eq("audit: opens with the data notes and ends with the conclusion", `${rep8.chapters[0].id}|${rep8.chapters.at(-1).id}`, "intro|conclusion");
+const steps = rep8.chapters.find((c) => c.id === "final").blocks.find((x) => x.type === "steps");
+eq("audit: at most five recommended changes", steps.items.length >= 3 && steps.items.length <= 5, true);
+const auditTxt = auditShareText(rep8, "Test");
+const clean = (t) => !/\{[a-z]+\}|undefined|NaN|Infinity/.test(t);
+eq("audit: copy text carries every chapter and no raw placeholders", rep8.chapters.every((c) => auditTxt.includes(c.title)) && clean(auditTxt), true);
+eq("audit: only losers still gives a report without errors", clean(auditShareText(auditReport(analyse([anT("2026-10-12", 9, -50), anT("2026-10-12", 10, -20)], anAcc)), "x")), true);
+eq("audit: a single trade still gives a report", clean(auditShareText(auditReport(analyse([anT("2026-10-12", 9, 40)], anAcc)), "x")), true);
+const anMany = Array.from({ length: 79 }, (_, i) => anT(`2026-10-${String(1 + (i % 20)).padStart(2, "0")}`, 9 + (i % 5), i % 3 ? 40 : -60));
+eq("progress: 79 trades compare two overlapping sets of 50", `${analyse(anMany, anAcc).progress.window}|${analyse(anMany, anAcc).progress.overlap}`, "50|21");
+eq("audit: ES against NQ when both are traded", auditReport(an).chapters.find((c) => c.id === "q6").blocks.some((x) => x.type === "table" && x.head.join() === "Cijfer,ES,NQ"), true);
+
+const ovBase = anT("2026-10-13", 10, -20);
+const ov = analyse([anT("2026-10-13", 9, -10), ovBase, { ...anT("2026-10-13", 10, -30), openedAt: ovBase.openedAt }], anAcc).afterTwoLosses;
+eq("after two losses: a trade already open does not count as the next one", `${ov.times}|${ov.trades}|${ov.overlapped}`, "1|0|1");
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 process.exit(fails ? 1 : 0);

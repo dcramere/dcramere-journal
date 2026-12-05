@@ -6,6 +6,7 @@ import { rootSymbol } from "./contracts.js";
 
 export const ANALYSIS_TZ = "America/New_York";
 export const WINDOW = 50; // vroegste tegenover laatste 50 trades
+const WINDOW_FROM = 70; // vanaf zoveel trades vergelijken we twee keer 50 (met overlap onder de 100); daaronder twee helften
 const EPS = 0.005;
 
 const sum = (a) => a.reduce((s, x) => s + x, 0);
@@ -84,15 +85,20 @@ function afterTwoLosses(days) {
       else if (t[i + 1].openedAt >= t[i].closedAt) next.push(t[i + 1]);
     }
   }
-  return { times, stopped, ...summary(next) };
+  // Een trade die al openstond toen het tweede verlies sloot, is geen beslissing ná twee verliezen en telt niet mee.
+  return { times, stopped, overlapped: times - stopped - next.length, outcomes: next.map((t) => t.pnl), ...summary(next) };
 }
 
 // 3. Wat droegen de trades na #3 bij?
 function afterThird(days, balance) {
   const pick = (from, to) => days.flatMap((d) => d.trades.slice(from, to));
   const later = pick(3);
+  const position = (key, list) => ({ key, ...summary(list) });
   return {
     actual: balance,
+    actualPnl: net(days.flatMap((d) => d.trades)),
+    firstThreePnl: net(pick(0, 3)),
+    positions: [position("1", pick(0, 1)), position("2", pick(1, 2)), position("3", pick(2, 3)), position("4", pick(3, 4)), position("5", pick(4, 5)), position("6+", pick(5))],
     firstThreeOnly: balance - net(later),
     later: summary(later),
     buckets: [
@@ -106,6 +112,7 @@ function afterThird(days, balance) {
 // 4. Hoeveel van de winst tijdens de dag blijft over?
 function giveback(days, threshold) {
   const list = [];
+  let notable = null; // de grootste teruggave van alle dagen, ook onder de drempel
   for (const d of days) {
     let cum = 0;
     let peak = -Infinity;
@@ -113,10 +120,13 @@ function giveback(days, threshold) {
       cum += t.pnl;
       peak = Math.max(peak, cum);
     }
-    if (peak >= threshold - EPS) list.push({ date: d.date, peak, close: cum, giveback: peak - cum });
+    const row = { date: d.date, peak, close: cum, giveback: peak - cum };
+    if (row.giveback > EPS && (!notable || row.giveback > notable.giveback)) notable = row;
+    if (peak >= threshold - EPS) list.push(row);
   }
   return {
     threshold,
+    notable,
     days: list.length,
     medianGiveback: median(list.map((x) => x.giveback)),
     atHighShare: share(list.filter((x) => x.giveback < EPS).length, list.length),
@@ -140,11 +150,12 @@ function comeback(days) {
         break;
       }
     }
-    return { first: d.trades[0].pnl, tradesNeeded, final: d.net, rest: net(d.trades.slice(1)) };
+    return { date: d.date, first: d.trades[0].pnl, tradesNeeded, final: d.net, rest: net(d.trades.slice(1)) };
   });
   const back = rows.filter((r) => r.tradesNeeded != null);
   const never = rows.filter((r) => r.tradesNeeded == null);
   return {
+    rows,
     days: rows.length,
     recovered: back.length,
     recoveredShare: share(back.length, rows.length),
@@ -172,7 +183,6 @@ function instruments(trades) {
   // Dollars per contract en per positiegrootte alleen binnen precies hetzelfde product, anders vergelijk je appels met peren.
   const bySymbol = new Map();
   for (const t of trades) {
-    if (!familyOf(t.symbol)) continue;
     const key = rootSymbol(t.symbol);
     if (!bySymbol.has(key)) bySymbol.set(key, []);
     bySymbol.get(key).push(t);
@@ -184,13 +194,15 @@ function instruments(trades) {
         if (!sizes.has(t.qty)) sizes.set(t.qty, []);
         sizes.get(t.qty).push(t);
       }
+      const contracts = sum(list.map((t) => t.qty));
       return {
+        ...summary(list),
         symbol,
         family: familyOf(symbol),
-        trades: list.length,
-        perContract: net(list) / (sum(list.map((t) => t.qty)) || 1),
+        contracts,
+        perContract: net(list) / (contracts || 1),
         sizes: [...sizes.entries()]
-          .map(([qty, l]) => ({ qty, ...summary(l) }))
+          .map(([qty, l]) => ({ qty, ...summary(l), perContract: net(l) / (sum(l.map((t) => t.qty)) || 1) }))
           .sort((a, b) => b.trades - a.trades)
           .slice(0, 6)
           .sort((a, b) => a.qty - b.qty),
@@ -205,7 +217,9 @@ function instruments(trades) {
     verdict = { higherWin, higherProfit, same: higherWin === higherProfit };
   }
   const other = trades.filter((t) => !familyOf(t.symbol)).length;
-  return { families, products, verdict, other };
+  // ES- en NQ-producten voor de vergelijking; zonder die twee kijken we naar het meest verhandelde product.
+  const compared = products.filter((p) => p.family);
+  return { families, products: compared, all: products, main: compared[0] || products[0] || null, verdict, other };
 }
 
 // 7. Hoeveel gewone winsten wist één groot verlies uit?
@@ -248,12 +262,12 @@ function lossCost(trades, days) {
 
 // 8. Beter geworden of groter gaan handelen?
 function progress(trades) {
-  const k = Math.min(WINDOW, Math.floor(trades.length / 2));
+  const k = trades.length >= WINDOW_FROM ? WINDOW : Math.floor(trades.length / 2);
   if (k < 1) return null;
   const windows = [trades.slice(0, k), trades.slice(-k)];
   const stat = (list) => {
     const contracts = sum(list.map((t) => t.qty));
-    return { ...summary(list), qtyPerTrade: contracts / list.length, perContract: net(list) / (contracts || 1), from: list[0].day, to: list[list.length - 1].day };
+    return { ...summary(list), contracts, qtyPerTrade: contracts / list.length, perContract: net(list) / (contracts || 1), from: list[0].day, to: list[list.length - 1].day };
   };
   const [early, late] = windows.map(stat);
   // Verschil in netto resultaat = effect van de positiegrootte + effect van het resultaat per contract.
@@ -264,12 +278,13 @@ function progress(trades) {
     return symbols.map((symbol) => {
       const [a, b] = windows.map((w) => {
         const l = w.filter((t) => rootSymbol(t.symbol) === symbol);
-        return { trades: l.length, perContract: l.length ? net(l) / (sum(l.map((t) => t.qty)) || 1) : null };
+        const contracts = sum(l.map((t) => t.qty));
+        return { trades: l.length, contracts, net: net(l), perContract: l.length ? net(l) / (contracts || 1) : null };
       });
       return { family: f, symbol, early: a, late: b };
     });
   });
-  return { window: k, early, late, difference: late.net - early.net, sizeEffect, edgeEffect, perProduct };
+  return { window: k, overlap: Math.max(0, 2 * k - trades.length), early, late, difference: late.net - early.net, sizeEffect, edgeEffect, perProduct };
 }
 
 // Het algemene beeld voor het begin van het rapport: kerncijfers, long tegenover short, grootste verliezen en wat er in het journal ontbreekt.
@@ -300,6 +315,9 @@ function overview(list, days) {
       screenshot: missing((t) => !t.hasScreenshot),
     },
     fees: sum(list.map((t) => Number(t.fees) || 0)),
+    symbols: [...new Set(list.map((t) => rootSymbol(t.symbol)))],
+    maxPerDay: Math.max(0, ...days.map((d) => d.trades.length)),
+    worstDay: worstDays[0] ? { date: worstDays[0].date, net: worstDays[0].net } : null,
   };
 }
 

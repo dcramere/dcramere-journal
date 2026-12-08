@@ -69,7 +69,7 @@ export async function login({ req, res, body }) {
   if (!(await verifyPassword(input.password, user.password_hash))) throw new ApiError(401, "invalid_credentials");
   if (user.status !== "active") throw new ApiError(403, "account_disabled");
 
-  await query(`UPDATE users SET last_login_at = $2 WHERE id = $1::uuid`, [user.id, Date.now()]);
+  await query(`UPDATE users SET last_login_at = $2, last_seen_at = $2 WHERE id = $1::uuid`, [user.id, Date.now()]);
   await createSession(req, res, user.id);
   return { user: publicUser(user) };
 }

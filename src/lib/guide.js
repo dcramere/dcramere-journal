@@ -131,7 +131,7 @@ export const GUIDE_ADMIN_SECTION = {
   id: "admin",
   title: T("Voor beheerders (coach)"),
   body: [
-    T("• Via <b>Klanten</b> rechtsboven open je het dashboard (<b>#/admin</b>): aantal klanten, wie recent actief was, en per klant laatst ingelogd, laatste trade, trades, win % en resultaat over 30 dagen en totaal. Zoek, sorteer en filter op status."),
+    T("• Via <b>Klanten</b> rechtsboven open je het dashboard (<b>#/admin</b>): aantal klanten, wie recent actief was, en per klant <b>laatst actief</b> (wanneer de app het laatst werd gebruikt, met daaronder de laatste keer inloggen), laatste trade, trades, win % en resultaat over 30 dagen en totaal. Zoek, sorteer en filter op status."),
     T("• <b>Open</b> toont het volledige journal van een klant, <b>alleen lezen</b>, met een gouden balk bovenaan. Elk bezoek wordt vastgelegd en is zichtbaar voor de klant."),
     T("• <b>Resetlink</b> maakt een link (24 uur geldig, één keer te gebruiken) die je zelf naar de klant stuurt, bijvoorbeeld via WhatsApp. Dit wordt ook vastgelegd en is voor de klant zichtbaar."),
     T("• <b>Deactiveren</b> logt een klant direct uit en blokkeert inloggen; <b>Activeren</b> zet het terug. De klant en zijn data blijven bewaard."),

@@ -155,6 +155,14 @@ export const MIGRATIONS = [
       `CREATE UNIQUE INDEX IF NOT EXISTS report_ai_account_period_idx ON report_ai(user_id, account_id, kind, period_key, lang)`,
     ],
   },
+  {
+    // Wanneer iemand de app het laatst gebruikte (niet alleen inlogde: een sessie blijft 30 dagen geldig).
+    id: "006_last_seen",
+    statements: [
+      `ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at bigint`,
+      `UPDATE users SET last_seen_at = last_login_at WHERE last_seen_at IS NULL`,
+    ],
+  },
 ];
 
 // `run(text, params)` voert één statement uit en geeft rijen terug.

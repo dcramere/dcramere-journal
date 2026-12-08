@@ -106,6 +106,17 @@ export function relativeDay(ms) {
   return new Intl.RelativeTimeFormat(loc(), { numeric: "auto" }).format(-days, "day");
 }
 
+// "zojuist", "5 minuten geleden", "2 uur geleden", "gisteren": fijner dan relativeDay.
+export function relativeTime(ms) {
+  if (ms == null) return "—";
+  const f = new Intl.RelativeTimeFormat(loc(), { numeric: "auto" });
+  const minutes = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+  if (minutes < 1) return f.format(0, "second");
+  if (minutes < 60) return f.format(-minutes, "minute");
+  if (minutes < 24 * 60) return f.format(-Math.floor(minutes / 60), "hour");
+  return f.format(-Math.floor(minutes / (24 * 60)), "day");
+}
+
 export function dateTimeLabel(ms) {
   return new Intl.DateTimeFormat(loc(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
 }

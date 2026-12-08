@@ -72,6 +72,7 @@ export function publicUser(row) {
     status: row.status,
     createdAt: Number(row.created_at),
     lastLoginAt: row.last_login_at == null ? null : Number(row.last_login_at),
+    lastSeenAt: row.last_seen_at == null ? null : Number(row.last_seen_at),
   };
 }
 
@@ -83,7 +84,18 @@ export async function getUser(req) {
      WHERE s.token_hash = $1 AND s.expires_at > $2 AND u.status = 'active'`,
     [sha256(token), Date.now()]
   );
-  return rows[0] || null;
+  const user = rows[0] || null;
+  if (user) await touch(user);
+  return user;
+}
+
+// Houdt bij wanneer iemand de app het laatst gebruikte, hooguit eens per paar minuten om onnodige schrijfacties te voorkomen.
+const SEEN_EVERY = 5 * 60 * 1000;
+async function touch(user) {
+  const now = Date.now();
+  if (user.last_seen_at != null && now - Number(user.last_seen_at) < SEEN_EVERY) return;
+  await query(`UPDATE users SET last_seen_at = $2 WHERE id = $1::uuid`, [user.id, now]);
+  user.last_seen_at = now;
 }
 
 export async function requireUser(req) {

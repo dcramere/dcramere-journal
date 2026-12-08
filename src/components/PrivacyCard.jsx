@@ -66,7 +66,8 @@ export function PrivacyCard({ user, onDeleted }) {
         </div>
       )}
       <p className="text-[11px] mt-2 mb-3" style={{ color: COLORS.textMuted }}>
-        {tr("De beheerder kan je journal alleen lezen, niet aanpassen. Vergeet je je wachtwoord, dan kan de beheerder een resetlink voor je maken; dat wordt hier ook getoond.")}
+        {tr("De beheerder kan je journal alleen lezen, niet aanpassen. Vergeet je je wachtwoord, dan kan de beheerder een resetlink voor je maken; dat wordt hier ook getoond.")}{" "}
+        {tr("De beheerder ziet ook wanneer je de journal het laatst gebruikte.")}
       </p>
 
       <p className="text-[11px] mb-3" style={{ color: COLORS.textMuted }}>

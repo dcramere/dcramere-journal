@@ -531,6 +531,25 @@ ok("deleting my data deletes the explanations", left[0].n === 0);
 setAiClient(null);
 
 
+// --- laatst actief
+const seer = new Client();
+await seer.req("POST", "/api/auth/register", { email: "seer@example.com", password: "seer-long-password", name: "Seer", consent: true });
+const seen = async () => Number((await query(`SELECT last_seen_at FROM users WHERE email = 'seer@example.com'`))[0].last_seen_at);
+await seer.req("GET", "/api/data");
+ok("using the app records when a client was last active", Date.now() - (await seen()) < 60_000);
+const hourAgo = Date.now() - 3600_000;
+await query(`UPDATE users SET last_seen_at = $1 WHERE email = 'seer@example.com'`, [hourAgo]);
+r = await admin.req("GET", "/api/admin/users");
+const seerRow = r.json.users.find((u) => u.email === "seer@example.com");
+ok("the client list carries last active", seerRow.lastSeenAt === hourAgo, JSON.stringify(seerRow));
+await admin.req("GET", `/api/admin/users/${seerRow.id}/data`);
+ok("the coach looking at a client does not count as the client being active", (await seen()) === hourAgo);
+await seer.req("GET", "/api/data");
+const fresh = await seen();
+ok("the next visit moves last active forward", fresh > hourAgo);
+await seer.req("GET", "/api/data");
+ok("it is not rewritten on every request", (await seen()) === fresh);
+
 // cron
 delete process.env.CRON_SECRET;
 r = await new Client().req("GET", "/api/cron/reports");

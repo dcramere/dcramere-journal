@@ -3,7 +3,7 @@ import { RefreshCw } from "lucide-react";
 import { api } from "../api.js";
 import { COLORS, MONO, toneColor } from "../theme.js";
 import { tr } from "../i18n.js";
-import { money, pct, relativeDay } from "../lib/format.js";
+import { dateTimeLabel, money, pct, relativeDay, relativeTime } from "../lib/format.js";
 import { Button, Card, Empty, Modal, Segmented, Select } from "../ui/primitives.jsx";
 import { focusText, habitText, insightText, periodLabel, reportShareText } from "../lib/reportText.js";
 
@@ -15,7 +15,29 @@ const SORTS = [
   { value: "name", label: "Naam" },
 ];
 
-const activity = (u) => Math.max(u.lastLoginAt || 0, u.lastTradeAt || 0);
+const seenAt = (u) => u.lastSeenAt || u.lastLoginAt || 0;
+const activity = (u) => Math.max(seenAt(u), u.lastTradeAt || 0);
+const NOW_WINDOW = 10 * 60 * 1000; // zo kort geleden gezien: "nu actief"
+
+// Wanneer de klant de app het laatst gebruikte, met daaronder de laatste keer inloggen.
+function LastActive({ u }) {
+  const seen = seenAt(u);
+  const now = seen && Date.now() - seen < NOW_WINDOW;
+  return (
+    <div className="text-xs" title={seen ? dateTimeLabel(seen) : undefined}>
+      <div className="md:hidden text-[9px] uppercase tracking-widest" style={{ color: COLORS.textMuted, fontFamily: MONO }}>
+        {tr("Laatst actief")}
+      </div>
+      <div className="flex items-center gap-1.5 font-semibold" style={{ color: now ? COLORS.green : COLORS.text }}>
+        {now && <span aria-hidden="true" className="rounded-full shrink-0" style={{ width: 7, height: 7, background: COLORS.green }} />}
+        {now ? tr("Nu actief") : seen ? relativeTime(seen) : tr("Nooit")}
+      </div>
+      <div className="text-[10px]" style={{ color: COLORS.textMuted }}>
+        {tr("Ingelogd: {v}", { v: relativeDay(u.lastLoginAt) })}
+      </div>
+    </div>
+  );
+}
 
 function Kpi({ label, value }) {
   return (
@@ -107,7 +129,7 @@ export function AdminView({ currentUserId }) {
   }, [users, q, sort, status]);
 
   const weekAgo = Date.now() - 7 * 86400000;
-  const activeWeek = clients.filter((u) => u.lastLoginAt && u.lastLoginAt > weekAgo).length;
+  const activeWeek = clients.filter((u) => seenAt(u) > weekAgo).length;
   const tradingClients = clients.filter((u) => u.trades > 0).length;
   const totalTrades = clients.reduce((s, u) => s + u.trades, 0);
 
@@ -263,7 +285,7 @@ export function AdminView({ currentUserId }) {
           style={{ color: COLORS.textMuted, fontFamily: MONO, borderBottom: `1px solid ${COLORS.grid}` }}
         >
           <span>{tr("Klant")}</span>
-          <span>{tr("Laatst ingelogd")}</span>
+          <span>{tr("Laatst actief")}</span>
           <span>{tr("Laatste trade")}</span>
           <span>{tr("Trades")}</span>
           <span>{tr("Win %")}</span>
@@ -305,7 +327,7 @@ export function AdminView({ currentUserId }) {
                     {u.email}
                   </div>
                 </div>
-                <Cell label={tr("Laatst ingelogd")}>{relativeDay(u.lastLoginAt)}</Cell>
+                <LastActive u={u} />
                 <Cell label={tr("Laatste trade")}>{relativeDay(u.lastTradeAt)}</Cell>
                 {single ? (
                   <AccountCells a={single} />

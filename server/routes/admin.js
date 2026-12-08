@@ -29,7 +29,7 @@ export async function logAccess(actorId, targetUserId, action) {
 export async function listUsers() {
   const since = Date.now() - 30 * DAY;
   const rows = await query(
-    `SELECT u.id, u.email, u.name, u.role, u.status, u.created_at, u.last_login_at,
+    `SELECT u.id, u.email, u.name, u.role, u.status, u.created_at, u.last_login_at, u.last_seen_at,
             COALESCE(a.n, 0) AS accounts,
             COALESCE(t.n, 0) AS trades, COALESCE(t.net, 0) AS net, COALESCE(t.wins, 0) AS wins, COALESCE(t.losses, 0) AS losses,
             COALESCE(t.n30, 0) AS trades30, COALESCE(t.net30, 0) AS net30, t.last_closed

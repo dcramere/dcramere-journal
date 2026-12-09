@@ -47,6 +47,7 @@ export const GUIDE_SECTIONS = [
       T("• <b>Orders</b> worden per positie samengevoegd: meerdere fills worden één trade."),
       T("• <b>Nieuw account</b>: voor een live-, prop-, paper- of backtestaccount, elk met eigen startsaldo en risico."),
       T("• <b>Instellingen</b> per account: naam, broker, startsaldo, commissie per contract, type, <b>gepland risico per trade</b> (in % of $) en de risicomodus <b>Vast</b> of <b>Samengesteld</b> (risico groeit mee met je saldo)."),
+      T("• <b>Wekelijkse herinnering</b>: kies bij Import een dag (zondag of maandag) en een tijd. Met <b>Toevoegen aan Google Agenda</b> of de download voor Apple Agenda en Outlook staat er elke week een afspraak om je journal bij te werken."),
       T("• <b>Stortingen en opnames</b> tellen mee in je saldo, maar niet als winst of verlies."),
       T("• <b>Account verwijderen</b>: de prullenbak rechtsboven op de kaart. <b>Lege accounts opruimen</b> verwijdert alle accounts zonder trades in één keer. Verwijderen kan niet ongedaan worden gemaakt."),
       T("• <b>Back-up en herstel</b> (onderaan): download alles als JSON, inclusief screenshots, en herstel het later of op een ander apparaat."),

@@ -6,6 +6,7 @@ import { COLORS, MONO } from "../theme.js";
 import { decodeCsvBytes, importCsv } from "../lib/csv.js";
 import { money } from "../lib/format.js";
 import { ACCOUNT_TYPES, newId } from "../lib/model.js";
+import { WeeklyReminder } from "../components/WeeklyReminder.jsx";
 import { TIMEZONES, todayInTz } from "../lib/tz.js";
 import { Button, Card, Field, Segmented, Select, TextInput } from "../ui/primitives.jsx";
 import { tr } from "../i18n.js";
@@ -434,6 +435,8 @@ export function ImportView({ journal, accountBalances, tradeCounts, footer = nul
         ))}
         <NewAccount onAdd={addAccount} />
       </div>
+
+      <WeeklyReminder />
 
       <Card>
         <h3 className="text-sm font-semibold mb-3" style={{ color: COLORS.text }}>

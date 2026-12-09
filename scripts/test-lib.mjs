@@ -9,6 +9,7 @@ import * as L from "../src/lib/layout.js";
 import * as N from "../src/lib/news.js";
 import { analyse, familyOf, median } from "../src/lib/analysis.js";
 import { auditReport, auditShareText } from "../src/lib/auditText.js";
+import { buildIcs, googleCalendarUrl, nextOccurrence, icsStamp } from "../src/lib/reminder.js";
 import { buildAiFacts } from "../server/ai.js";
 
 let fails = 0;
@@ -416,6 +417,24 @@ const lateMix = [
 ];
 const mixStep = auditReport(analyse(lateMix, anAcc)).chapters.find((c) => c.id === "final").blocks.find((x) => x.type === "steps").items;
 eq("audit: a losing 4th and 5th trade is never called profitable", mixStep.some((x) => /winstgevend maakte/.test(x.text)), false);
+
+// Wekelijkse agenda-herinnering
+const wed = new Date(2026, 11, 9, 12, 0, 0); // woensdag 9 december 2026, 12:00 lokaal
+eq("reminder: next Sunday", icsStamp(nextOccurrence("SU", "19:00", wed)), "20261213T190000");
+eq("reminder: next Monday", icsStamp(nextOccurrence("MO", "08:00", wed)), "20261214T080000");
+eq("reminder: on the day itself but already past goes to next week", icsStamp(nextOccurrence("SU", "09:00", new Date(2026, 11, 13, 10, 0, 0))), "20261220T090000");
+eq("reminder: on the day itself and still to come stays today", icsStamp(nextOccurrence("SU", "19:00", new Date(2026, 11, 13, 10, 0, 0))), "20261213T190000");
+eq("reminder: an invalid time falls back to the default", icsStamp(nextOccurrence("MO", "25:99", wed)), "20261214T080000");
+const ics = buildIcs({ day: "SU", time: "19:00", title: "Journal; bijwerken, nu", description: "Regel een\nregel twee " + "x".repeat(120), url: "https://dcramere-journal.vercel.app/#/import", now: wed });
+eq("reminder ics: weekly rule for the chosen day", /RRULE:FREQ=WEEKLY;BYDAY=SU\r\n/.test(ics), true);
+eq("reminder ics: starts on the next Sunday at the chosen time", /DTSTART:20261213T190000\r\n/.test(ics), true);
+eq("reminder ics: a pop-up alarm at the start", /BEGIN:VALARM[\s\S]*TRIGGER:PT0M[\s\S]*END:VALARM/.test(ics), true);
+eq("reminder ics: text is escaped", /SUMMARY:Journal\\; bijwerken\\, nu\r\n/.test(ics), true);
+eq("reminder ics: no line over 75 characters, CRLF endings", ics.split("\r\n").every((l) => l.length <= 75) && ics.endsWith("END:VCALENDAR\r\n"), true);
+eq("reminder ics: a fixed UID so re-importing updates the same event", /UID:weekly-update@dcramere-journal\r\n/.test(ics), true);
+const gUrl = new URL(googleCalendarUrl({ day: "MO", time: "08:00", title: "T", description: "D", url: "https://x.test/#/import", now: wed }));
+eq("reminder google: recurring on the chosen day", gUrl.searchParams.get("recur"), "RRULE:FREQ=WEEKLY;BYDAY=MO");
+eq("reminder google: dates run 15 minutes from the next Monday", gUrl.searchParams.get("dates"), "20261214T080000/20261214T081500");
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 process.exit(fails ? 1 : 0);

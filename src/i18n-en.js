@@ -1136,5 +1136,17 @@ export const EN = {
   "Nu actief": "Active now",
   "Ingelogd: {v}": "Logged in: {v}",
   "De beheerder ziet ook wanneer je de journal het laatst gebruikte.": "The admin also sees when you last used the journal.",
-  "• Via <b>Klanten</b> rechtsboven open je het dashboard (<b>#/admin</b>): aantal klanten, wie recent actief was, en per klant <b>laatst actief</b> (wanneer de app het laatst werd gebruikt, met daaronder de laatste keer inloggen), laatste trade, trades, win % en resultaat over 30 dagen en totaal. Zoek, sorteer en filter op status.": "• Via <b>Clients</b> top right you open the dashboard (<b>#/admin</b>): number of clients, who was recently active, and per client <b>last active</b> (when the app was last used, with the last login below it), last trade, trades, win % and result over 30 days and in total. Search, sort and filter by status."
+  "• Via <b>Klanten</b> rechtsboven open je het dashboard (<b>#/admin</b>): aantal klanten, wie recent actief was, en per klant <b>laatst actief</b> (wanneer de app het laatst werd gebruikt, met daaronder de laatste keer inloggen), laatste trade, trades, win % en resultaat over 30 dagen en totaal. Zoek, sorteer en filter op status.": "• Via <b>Clients</b> top right you open the dashboard (<b>#/admin</b>): number of clients, who was recently active, and per client <b>last active</b> (when the app was last used, with the last login below it), last trade, trades, win % and result over 30 days and in total. Search, sort and filter by status.",
+  "DCRAMERE Journal bijwerken": "Update your DCRAMERE Journal",
+  "Importeer je trades, vul je emoties in en bekijk je rapport.": "Import your trades, fill in your emotions and look at your report.",
+  "Wekelijkse herinnering": "Weekly reminder",
+  "Zet elke week een herinnering in je agenda om je journal bij te werken: trades importeren en je emoties invullen. Kies je dag en tijd.": "Put a reminder in your calendar every week to update your journal: import trades and fill in your emotions. Choose your day and time.",
+  "Dag van de herinnering": "Day of the reminder",
+  "Tijd": "Time",
+  "Toevoegen aan Google Agenda": "Add to Google Calendar",
+  "Download voor Apple Agenda of Outlook": "Download for Apple Calendar or Outlook",
+  "De afspraak herhaalt elke week en opent dit tabblad. Aanpassen of verwijderen doe je in je agenda.": "The appointment repeats every week and opens this tab. Change or remove it in your calendar.",
+  "• <b>Wekelijkse herinnering</b>: kies bij Import een dag (zondag of maandag) en een tijd. Met <b>Toevoegen aan Google Agenda</b> of de download voor Apple Agenda en Outlook staat er elke week een afspraak om je journal bij te werken.": "• <b>Weekly reminder</b>: under Import choose a day (Sunday or Monday) and a time. With <b>Add to Google Calendar</b> or the download for Apple Calendar and Outlook you get an appointment every week to update your journal.",
+  "Zondag": "Sunday",
+  "Maandag": "Monday"
 };

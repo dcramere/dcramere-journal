@@ -102,6 +102,7 @@ export const GUIDE_SECTIONS = [
       T("• <b>Kopieer als tekst</b> of <b>Deel via WhatsApp</b> stuurt het rapport door. Wissel boven tussen <b>Wekelijks</b> en <b>Maandelijks</b> en kies een eerdere periode."),
       T("• <b>Maak uitleg met AI</b> onderaan een rapport laat een AI het rapport uitgebreid uitleggen: wat de cijfers betekenen, waarom ze ertoe doen, waar winst weglekt en een plan van drie oefeningen. Het duurt ongeveer een halve minuut en het aantal keren per maand is beperkt. Alleen de cijfers van het rapport gaan naar de AI, zonder naam, e-mailadres of notities. Het is uitleg, geen financieel advies."),
       T("• <b>Analyse</b> (naast Wekelijks en Maandelijks) is een volledige audit van het hele journal van het gekozen account: je kerncijfers, acht prestatievragen met tabellen, grafieken en een interpretatie, een scorekaart, vijf aanbevolen veranderingen en een eindconclusie. Met <b>Kopieer als tekst</b> stuur je alles door."),
+      T("• <b>Weekplan</b> (ook bij Rapporten) is je plan voor de komende week, automatisch gemaakt uit je trades van de laatste weken: je focus, vaste spelregels (maximaal aantal trades per dag, wanneer je stopt, je risico per trade), je beste en zwakste uur en dag, wat je vasthoudt en het nieuws per dag. In het weekend gaat het over de week die komt. Je kunt het delen via WhatsApp; de coach ziet het ook."),
       T("• Een rapport verschijnt pas als de week of maand voorbij is en je daarin trades hebt gelogd."),
     ],
   },

@@ -15,7 +15,7 @@ const finite = (v) => (Number.isFinite(v) ? v : null);
 
 // ---------- Periodes ----------
 
-function weekStartOf(date) {
+export function weekStartOf(date) {
   const dow = new Date(`${date}T12:00:00Z`).getUTCDay(); // 0 = zondag
   return addDays(date, -((dow + 6) % 7));
 }

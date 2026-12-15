@@ -9,6 +9,8 @@ import * as L from "../src/lib/layout.js";
 import * as N from "../src/lib/news.js";
 import { analyse, familyOf, median } from "../src/lib/analysis.js";
 import { auditReport, auditShareText } from "../src/lib/auditText.js";
+import { buildGamePlan, niceAmount } from "../src/lib/gameplan.js";
+import { planShareText, ruleTexts } from "../src/lib/gameplanText.js";
 import { buildIcs, googleCalendarUrl, nextOccurrence, icsStamp } from "../src/lib/reminder.js";
 import { buildAiFacts } from "../server/ai.js";
 
@@ -19,6 +21,7 @@ const eq = (name, got, want, tol = 0.005) => {
   console.log(pass ? "ok  " : "FAIL", name, pass ? "" : `got: ${got} want: ${want}`);
 };
 const TZ = "America/New_York";
+import { addDays as addDaysT } from "../src/lib/tz.js";
 
 const t1 = wallToEpoch(2026, 10, 6, 10, 31, 0, TZ);
 const p1 = partsInTz(t1, TZ);
@@ -435,6 +438,36 @@ eq("reminder ics: a fixed UID so re-importing updates the same event", /UID:week
 const gUrl = new URL(googleCalendarUrl({ day: "MO", time: "08:00", title: "T", description: "D", url: "https://x.test/#/import", now: wed }));
 eq("reminder google: recurring on the chosen day", gUrl.searchParams.get("recur"), "RRULE:FREQ=WEEKLY;BYDAY=MO");
 eq("reminder google: dates run 15 minutes from the next Monday", gUrl.searchParams.get("dates"), "20261214T080000/20261214T081500");
+
+// Weekplan (game plan)
+eq("gameplan: nice amounts", JSON.stringify([niceAmount(472.5), niceAmount(52), niceAmount(1234), niceAmount(3)]), JSON.stringify([470, 50, 1250, 5]));
+const gp = buildGamePlan({ trades: wkTrades, account: racc, tz: TZ, today: "2026-10-07" });
+eq("gameplan: midweek the plan is for this week", JSON.stringify([gp.week.start, gp.week.end, gp.week.upcoming]), JSON.stringify(["2026-10-05", "2026-10-09", false]));
+eq("gameplan: the last week with trades is the basis", gp.basis.start, "2026-09-28");
+eq("gameplan: focus comes from that week's report", gp.focus.id, rep.focus.id);
+eq("gameplan: limits from the last 8 weeks", JSON.stringify(gp.limits), JSON.stringify({ maxTrades: 3, stopLosses: 3, stopUsd: 470, riskUsd: 100 }));
+const gpSat = buildGamePlan({ trades: wkTrades, account: racc, tz: TZ, today: "2026-10-10" });
+eq("gameplan: on Saturday the plan is for next week", JSON.stringify([gpSat.week.start, gpSat.week.upcoming]), JSON.stringify(["2026-10-12", true]));
+eq("gameplan: skips empty weeks back to the last one with trades", gpSat.basis.start, "2026-09-28");
+const gpSun = buildGamePlan({ trades: wkTrades, account: racc, tz: TZ, today: "2026-10-11" });
+eq("gameplan: Sunday is also next week", gpSun.week.start, "2026-10-12");
+const gpEmpty = buildGamePlan({ trades: wkTrades, account: racc, tz: TZ, today: "2026-12-02" });
+eq("gameplan: no trades in 4 weeks gives no personal plan", JSON.stringify([gpEmpty.basis, gpEmpty.focus, gpEmpty.limits]), JSON.stringify([null, null, null]));
+eq("gameplan: the calendar still shows the news (jobs report on Fri 4 Dec)", JSON.stringify(gpEmpty.days[4].news), JSON.stringify([{ id: "jobs", time: "08:30" }]));
+eq("gameplan: only this account's trades count", JSON.stringify(buildGamePlan({ trades: wkTrades, account: makeAccount({ name: "Ander" }), tz: TZ, today: "2026-10-07" }).basis), JSON.stringify(null));
+const pat = [];
+for (const wk of ["2026-09-07", "2026-09-14", "2026-09-21"])
+  for (let i = 0; i < 5; i += 1) {
+    const day = addDaysT(wk, i);
+    pat.push(mk(`p${wk}${i}a`, day, 9, 35, 100, "Rustig", "Snelweg (200)"), mk(`p${wk}${i}b`, day, 14, 5, -100, "Rustig", "Snelweg (200)"));
+    if (i === 4) pat.push(mk(`p${wk}${i}c`, day, 14, 35, -100, "Rustig", "Snelweg (200)"));
+  }
+const gpPat = buildGamePlan({ trades: pat, account: racc, tz: TZ, today: "2026-10-03" });
+eq("gameplan: best and worst hour from enough trades", JSON.stringify(gpPat.patterns.filter((x) => x.id.endsWith("_hour")).map((x) => [x.id, x.p.hour])), JSON.stringify([["best_hour", 9], ["worst_hour", 14]]));
+eq("gameplan: the weakest weekday is marked in the week", JSON.stringify(gpPat.days.map((d) => d.tag)), JSON.stringify([null, null, null, null, "worst"]));
+eq("gameplan: no hour patterns from too few trades", JSON.stringify(gp.patterns), JSON.stringify([]));
+const planText = planShareText(gpPat, { name: "Test", accountName: null });
+eq("gameplan: share text has focus, rules and news", /Weekplan/.test(planText) && /Focus/.test(planText) && ruleTexts(gpPat).length >= 4, true);
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 process.exit(fails ? 1 : 0);

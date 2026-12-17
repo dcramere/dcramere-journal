@@ -1,7 +1,7 @@
 import { setLang, tr } from "../i18n.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { storage } from "../storage.js";
-import { SCHEMA_VERSION, defaultSettings, makeAccount, migrateEntries, newId, tradeKey } from "../lib/model.js";
+import { SCHEMA_VERSION, defaultSettings, makeAccount, migrateEntries, newId, splitNewTrades } from "../lib/model.js";
 
 async function read(key, fallback) {
   try {
@@ -93,18 +93,7 @@ export function useJournal() {
 
   const importTrades = useCallback(
     (incoming, meta) => {
-      const seen = new Set(trades.map(tradeKey));
-      const fresh = [];
-      let skipped = 0;
-      for (const t of incoming) {
-        const key = tradeKey(t);
-        if (seen.has(key)) {
-          skipped += 1;
-        } else {
-          seen.add(key);
-          fresh.push(t);
-        }
-      }
+      const { fresh, skipped } = splitNewTrades(trades, incoming);
       setTrades((list) => [...list, ...fresh]);
       setSettings((s) => ({
         ...s,

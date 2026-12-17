@@ -1,5 +1,5 @@
 // Tests voor de rekenlaag (statistieken, CSV, tijdzones, migratie).  npm run test:lib
-import { makeAccount, enrich, migrateEntries, openingCapital, riskBase } from "../src/lib/model.js";
+import { makeAccount, enrich, migrateEntries, openingCapital, riskBase, splitNewTrades } from "../src/lib/model.js";
 import { negativeBalances, riskBands, computeStats, balanceSeries, growthStats, daysToTarget, projectBalance, kelly, monteCarlo, riskOfRuin } from "../src/lib/metrics.js";
 import { importCsv, exportCsv, parseMoney, decodeCsvBytes, parseCsv } from "../src/lib/csv.js";
 import { wallToEpoch, partsInTz, marketDaysBetween } from "../src/lib/tz.js";
@@ -468,6 +468,17 @@ eq("gameplan: the weakest weekday is marked in the week", JSON.stringify(gpPat.d
 eq("gameplan: no hour patterns from too few trades", JSON.stringify(gp.patterns), JSON.stringify([]));
 const planText = planShareText(gpPat, { name: "Test", accountName: null });
 eq("gameplan: share text has focus, rules and news", /Weekplan/.test(planText) && /Focus/.test(planText) && ruleTexts(gpPat).length >= 4, true);
+
+// Dubbele trades herkennen bij opnieuw importeren
+const inc = { id: "n1", accountId: "a", symbol: "US Tech 100", direction: "Short", qty: 0.8, openedAt: 1797314586000 + 3000, closedAt: 1797315221000 + 50000, pnl: 5.6, mood: "" };
+const fromServer = { ...inc, id: "s1", symbol: "US TECH 100", mood: "Rustig" };
+eq("dedupe: a symbol saved in capitals still counts as the same trade", splitNewTrades([fromServer], [inc]).skipped, 1);
+const edited = { ...fromServer, openedAt: Math.floor(fromServer.openedAt / 60000) * 60000, closedAt: Math.floor(fromServer.closedAt / 60000) * 60000 };
+eq("dedupe: a trade edited earlier (seconds cut off) is still recognised", splitNewTrades([edited], [inc]).skipped, 1);
+eq("dedupe: an edited trade is matched only once", splitNewTrades([edited], [inc, { ...inc, id: "n2", closedAt: inc.closedAt + 1000 }]).fresh.length, 1);
+eq("dedupe: two real trades in the same minute both come in", splitNewTrades([], [inc, { ...inc, id: "n2", closedAt: inc.closedAt + 1000 }]).fresh.length, 2);
+eq("dedupe: a different result is a new trade", splitNewTrades([fromServer], [{ ...inc, pnl: 6 }]).fresh.length, 1);
+eq("dedupe: identical rows inside one file are added once", splitNewTrades([], [inc, { ...inc, id: "n2" }]).fresh.length, 1);
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 process.exit(fails ? 1 : 0);

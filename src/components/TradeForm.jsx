@@ -140,8 +140,12 @@ export function TradeForm({ accounts, defaultAccountId, initial, tz, knownSymbol
     };
     const closeClock = clock(f.closeTime, clock(f.openTime, [12, 0]));
     const openClock = clock(f.openTime, closeClock);
-    const openedAt = wallToEpoch(y, mo, d, openClock[0], openClock[1], 0, tz);
-    const closedAt = wallToEpoch(y, mo, d, closeClock[0], closeClock[1], 0, tz);
+    // Niet aan datum of tijd gekomen? Dan blijven de oorspronkelijke tijden staan (met seconden, en een open-datum van
+    // de dag ervoor blijft kloppen). Anders herkent een volgende import de trade niet meer.
+    const before = initial && initialState(initial, accounts, defaultAccountId, tz);
+    const sameTimes = before && before.date === f.date && before.openTime === f.openTime && before.closeTime === f.closeTime;
+    const openedAt = sameTimes ? initial.openedAt : wallToEpoch(y, mo, d, openClock[0], openClock[1], 0, tz);
+    const closedAt = sameTimes ? initial.closedAt : wallToEpoch(y, mo, d, closeClock[0], closeClock[1], 0, tz);
     if (closedAt < openedAt) return setError(tr("Sluittijd ligt vóór de opentijd."));
 
     setBusy(true);

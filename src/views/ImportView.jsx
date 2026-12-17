@@ -57,7 +57,7 @@ function NumField({ label, value, onCommit, suffix, min }) {
 
 function confirmDelete(account, tradeCount, onDelete) {
   const msg = tradeCount
-    ? tr("Account \"{name}\" en zijn {n} trades definitief verwijderen? Dit kan niet ongedaan worden gemaakt.", { name: account.name, n: tradeCount })
+    ? tr("Account \"{name}\" en zijn {n} trades definitief verwijderen? Je emoties, notities en screenshots gaan dan ook verloren en dit kan niet ongedaan worden gemaakt. Voor een nieuw bestand hoef je niets te verwijderen: importeer het gewoon, dubbele trades worden overgeslagen.", { name: account.name, n: tradeCount })
     : tr("Het lege account \"{name}\" verwijderen?", { name: account.name });
   if (window.confirm(msg)) onDelete();
 }

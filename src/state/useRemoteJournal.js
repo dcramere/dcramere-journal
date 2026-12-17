@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api.js";
 import { setLang, tr } from "../i18n.js";
-import { defaultSettings, makeAccount, newId, tradeKey } from "../lib/model.js";
+import { defaultSettings, makeAccount, newId, splitNewTrades } from "../lib/model.js";
 
 const CHUNK = 500;
 
@@ -113,17 +113,7 @@ export function useRemoteJournal({ userId = null } = {}) {
 
   const importTrades = useCallback(
     (incoming, meta) => {
-      const seen = new Set(live.current.trades.map(tradeKey));
-      const fresh = [];
-      let skipped = 0;
-      for (const t of incoming) {
-        const key = tradeKey(t);
-        if (seen.has(key)) skipped += 1;
-        else {
-          seen.add(key);
-          fresh.push(t);
-        }
-      }
+      const { fresh, skipped } = splitNewTrades(live.current.trades, incoming);
       if (readOnly) return { added: 0, skipped };
       setTrades((list) => [...list, ...fresh]);
       updateSettings({

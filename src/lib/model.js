@@ -152,6 +152,46 @@ export function migrateEntries(entries, account, tz) {
   });
 }
 
+// De server bewaart symbolen in hoofdletters ("US TECH 100"), een bestand kan "US Tech 100" schrijven: vergelijk zonder hoofdletters.
 export function tradeKey(t) {
-  return [t.accountId, t.symbol, t.direction, t.qty, t.openedAt, t.closedAt, Number(t.pnl).toFixed(2)].join("|");
+  return [t.accountId, String(t.symbol).toUpperCase(), t.direction, t.qty, t.openedAt, t.closedAt, Number(t.pnl).toFixed(2)].join("|");
+}
+
+// Sleutel op de minuut van sluiten, voor trades waarvan de seconden ontbreken (handmatig ingevoerd of eerder bewerkt).
+const minuteKey = (t) => [t.accountId, String(t.symbol).toUpperCase(), t.direction, t.qty, Math.floor(t.closedAt / 60000), Number(t.pnl).toFixed(2)].join("|");
+const wholeMinutes = (t) => t.openedAt % 60000 === 0 && t.closedAt % 60000 === 0;
+
+// Welke trades uit een import zijn nieuw? Bestaande trades (met hun emotie, setup en notities) blijven onaangeraakt.
+export function splitNewTrades(existing, incoming) {
+  const exact = new Map();
+  for (const t of existing) {
+    const k = tradeKey(t);
+    if (!exact.has(k)) exact.set(k, []);
+    exact.get(k).push(t);
+  }
+  const used = new Set();
+  const inFile = new Set();
+  const rest = [];
+  let skipped = 0;
+  for (const t of incoming) {
+    const k = tradeKey(t);
+    const hit = exact.get(k)?.find((x) => !used.has(x));
+    if (hit) used.add(hit);
+    if (hit || inFile.has(k)) skipped += 1;
+    else rest.push(t);
+    inFile.add(k);
+  }
+  const byMinute = new Map();
+  for (const t of existing) {
+    if (used.has(t) || !wholeMinutes(t)) continue;
+    const k = minuteKey(t);
+    if (!byMinute.has(k)) byMinute.set(k, []);
+    byMinute.get(k).push(t);
+  }
+  const fresh = [];
+  for (const t of rest) {
+    if (byMinute.get(minuteKey(t))?.pop()) skipped += 1;
+    else fresh.push(t);
+  }
+  return { fresh, skipped };
 }

@@ -272,7 +272,7 @@ function AccountCard({ account, tradeCount, balance, tz, onImportFile, onUpdate,
           <ol className="list-decimal list-inside text-xs flex flex-col gap-1" style={{ color: COLORS.textMuted }}>
             <li>{tr("Open je TradeNation-account en ga naar je transactiegeschiedenis (Transaction History).")}</li>
             <li>{tr("Kies het datumbereik en exporteer de lijst als CSV; het bestand heet meestal TransactionHistory.csv.")}</li>
-            <li>{tr("Kies hierboven de tijdzone waarin je TradeNation-platform de tijden toont, en sleep het bestand in het vak.")}</li>
+            <li>{tr("Sleep het bestand in het vak. TradeNation-tijden worden automatisch als Londense tijd gelezen: de tijdzonekeuze hierboven hoef je daarvoor niet te veranderen.")}</li>
           </ol>
           <p className="text-[11px] mt-2" style={{ color: COLORS.textMuted }}>
             {tr("Per rij komt één gesloten positie binnen met instap, uitstap en resultaat. Stortingen, opnames, financieringskosten en dividendcorrecties komen bij ‘Stortingen en opnames’, zodat je saldo gelijk blijft aan dat van TradeNation. Bestanden met tabs, Excel-notatie of UTF-16 worden automatisch goed gelezen.")}

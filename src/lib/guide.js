@@ -43,7 +43,7 @@ export const GUIDE_SECTIONS = [
     id: "import",
     title: T("Import en accounts"),
     body: [
-      T("• <b>Een export importeren</b>: sleep een CSV van <b>Tradovate</b> (Performance of Orders) of <b>TradeNation</b> (TransactionHistory) op een account of kies <b>Kies een bestand</b>. Zet de tijdzone van het bestand goed. Trades die je al had, worden overgeslagen. Stortingen en opnames uit een TradeNation-bestand komen bij je account te staan. Ook de CSV-export van dit journal wordt herkend."),
+      T("• <b>Een export importeren</b>: sleep een CSV van <b>Tradovate</b> (Performance of Orders) of <b>TradeNation</b> (TransactionHistory) op een account of kies <b>Kies een bestand</b>. Zet de tijdzone van het bestand goed (TradeNation wordt automatisch in Londense tijd gelezen). Trades die je al had, worden overgeslagen. Stortingen en opnames uit een TradeNation-bestand komen bij je account te staan. Ook de CSV-export van dit journal wordt herkend."),
       T("• <b>Orders</b> worden per positie samengevoegd: meerdere fills worden één trade."),
       T("• <b>Nieuw account</b>: voor een live-, prop-, paper- of backtestaccount, elk met eigen startsaldo en risico."),
       T("• <b>Instellingen</b> per account: naam, broker, startsaldo, commissie per contract, type, <b>gepland risico per trade</b> (in % of $) en de risicomodus <b>Vast</b> of <b>Samengesteld</b> (risico groeit mee met je saldo)."),

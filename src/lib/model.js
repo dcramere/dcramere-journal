@@ -161,6 +161,13 @@ export function tradeKey(t) {
 const minuteKey = (t) => [t.accountId, String(t.symbol).toUpperCase(), t.direction, t.qty, Math.floor(t.closedAt / 60000), Number(t.pnl).toFixed(2)].join("|");
 const wholeMinutes = (t) => t.openedAt % 60000 === 0 && t.closedAt % 60000 === 0;
 
+// Sleutel zonder tijdstip (wel de duur), alleen voor trades met in- en uitstapprijs.
+const fillKey = (t) =>
+  t.entryPrice == null || t.exitPrice == null
+    ? null
+    : [t.accountId, String(t.symbol).toUpperCase(), t.direction, t.qty, Number(t.pnl).toFixed(2), t.entryPrice, t.exitPrice, t.closedAt - t.openedAt].join("|");
+const isZoneShift = (ms) => ms !== 0 && Math.abs(ms) <= 14 * 3600000 && ms % 900000 === 0;
+
 // Welke trades uit een import zijn nieuw? Bestaande trades (met hun emotie, setup en notities) blijven onaangeraakt.
 export function splitNewTrades(existing, incoming) {
   const exact = new Map();
@@ -188,10 +195,30 @@ export function splitNewTrades(existing, incoming) {
     if (!byMinute.has(k)) byMinute.set(k, []);
     byMinute.get(k).push(t);
   }
-  const fresh = [];
+  const unmatched = [];
   for (const t of rest) {
-    if (byMinute.get(minuteKey(t))?.pop()) skipped += 1;
-    else fresh.push(t);
+    const hit = byMinute.get(minuteKey(t))?.pop();
+    if (hit) {
+      used.add(hit);
+      skipped += 1;
+    } else unmatched.push(t);
+  }
+  // Eerder in een andere tijdzone ingelezen: zelfde prijzen, resultaat en duur, met een verschil in hele kwartieren.
+  const byFill = new Map();
+  for (const t of existing) {
+    const k = !used.has(t) && fillKey(t);
+    if (!k) continue;
+    if (!byFill.has(k)) byFill.set(k, []);
+    byFill.get(k).push(t);
+  }
+  const fresh = [];
+  for (const t of unmatched) {
+    const list = byFill.get(fillKey(t));
+    const i = list ? list.findIndex((x) => isZoneShift(x.openedAt - t.openedAt)) : -1;
+    if (i >= 0) {
+      list.splice(i, 1);
+      skipped += 1;
+    } else fresh.push(t);
   }
   return { fresh, skipped };
 }

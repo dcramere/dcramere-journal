@@ -91,6 +91,7 @@ export async function exportData({ user }) {
 
 export async function deleteMyData({ user }) {
   await query(`DELETE FROM accounts WHERE user_id = $1::uuid`, [user.id]);
+  await query(`DELETE FROM trade_fix_backup WHERE user_id = $1::uuid`, [user.id]);
   await query(`DELETE FROM user_settings WHERE user_id = $1::uuid`, [user.id]);
   await deleteAiFor(user.id);
   return { ok: true };

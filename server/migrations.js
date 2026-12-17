@@ -1,5 +1,13 @@
 // Migraties draaien tijdens de build (scripts/migrate.mjs) en in dev/tests.
 // Voeg nieuwe migraties onderaan toe; pas bestaande nooit aan.
+// Accounts waarin alleen TradeNation-bestanden zijn geïmporteerd, met de tijdzone van dat journal.
+const TRADENATION_ACCOUNTS = `tn AS (
+  SELECT s.user_id, i->>'accountId' AS account_id, COALESCE(NULLIF(s.settings->>'timezone', ''), 'America/New_York') AS tz
+  FROM user_settings s, jsonb_array_elements(COALESCE(s.settings->'imports', '[]'::jsonb)) AS i
+  GROUP BY 1, 2, 3
+  HAVING bool_and(i->>'format' = 'TradeNation')
+)`;
+
 export const MIGRATIONS = [
   {
     id: "001_init",
@@ -161,6 +169,66 @@ export const MIGRATIONS = [
     statements: [
       `ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at bigint`,
       `UPDATE users SET last_seen_at = last_login_at WHERE last_seen_at IS NULL`,
+    ],
+  },
+  {
+    // TradeNation-bestanden staan in Londense tijd, maar werden in de gekozen journaltijdzone gelezen. Verschuif de al
+    // geïmporteerde trades. De oude rij blijft in trade_fix_backup staan; emoties en notities veranderen niet.
+    id: "007_tradenation_london",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS trade_fix_backup (
+         user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+         id text NOT NULL,
+         fix text NOT NULL,
+         row jsonb NOT NULL,
+         saved_at bigint NOT NULL,
+         PRIMARY KEY (user_id, id, fix)
+       )`,
+      // Eén statement (back-up en verschuiven samen), zodat opnieuw draaien nooit dubbel verschuift.
+      `WITH ${TRADENATION_ACCOUNTS},
+       saved AS (
+         INSERT INTO trade_fix_backup (user_id, id, fix, row, saved_at)
+         SELECT t.user_id, t.id, 'timezone', to_jsonb(t), (extract(epoch FROM now()) * 1000)::bigint
+         FROM trades t JOIN tn ON tn.user_id = t.user_id AND tn.account_id = t.account_id
+         WHERE t.source = 'csv'
+         ON CONFLICT DO NOTHING
+         RETURNING user_id, id
+       )
+       UPDATE trades t SET
+         opened_at = round(extract(epoch FROM ((to_timestamp(t.opened_at / 1000.0) AT TIME ZONE tn.tz) AT TIME ZONE 'Europe/London')) * 1000)::bigint,
+         closed_at = round(extract(epoch FROM ((to_timestamp(t.closed_at / 1000.0) AT TIME ZONE tn.tz) AT TIME ZONE 'Europe/London')) * 1000)::bigint
+       FROM saved, tn
+       WHERE t.user_id = saved.user_id AND t.id = saved.id AND tn.user_id = t.user_id AND tn.account_id = t.account_id`,
+      // Opgeslagen rapporten zijn op de oude tijden berekend; ze worden bij het volgende bezoek opnieuw gemaakt.
+      `DELETE FROM report_ai WHERE user_id IN (SELECT user_id FROM trade_fix_backup)`,
+      `DELETE FROM reports WHERE user_id IN (SELECT user_id FROM trade_fix_backup)`,
+    ],
+  },
+  {
+    // Door de oude dubbelcontrole konden TradeNation-trades bij opnieuw importeren twee of drie keer binnenkomen.
+    // Van identieke kopieën blijft er één (liefst die met emotie of notitie); de rest gaat naar trade_fix_backup.
+    id: "008_tradenation_duplicates",
+    statements: [
+      `WITH ${TRADENATION_ACCOUNTS},
+       ranked AS (
+         SELECT t.user_id, t.id, row_number() OVER (
+           PARTITION BY t.user_id, t.account_id, upper(t.symbol), t.direction, t.qty, t.opened_at, t.closed_at, t.pnl, t.entry_price, t.exit_price
+           ORDER BY (t.mood <> '' OR t.setup <> '' OR t.lesson <> '' OR t.has_screenshot) DESC, t.created_at, t.id
+         ) AS n
+         FROM trades t JOIN tn ON tn.user_id = t.user_id AND tn.account_id = t.account_id
+         WHERE t.source = 'csv'
+       ),
+       saved AS (
+         INSERT INTO trade_fix_backup (user_id, id, fix, row, saved_at)
+         SELECT t.user_id, t.id, 'duplicate', to_jsonb(t), (extract(epoch FROM now()) * 1000)::bigint
+         FROM trades t JOIN ranked r ON r.user_id = t.user_id AND r.id = t.id
+         WHERE r.n > 1
+         ON CONFLICT DO NOTHING
+         RETURNING user_id, id
+       )
+       DELETE FROM trades t USING saved WHERE t.user_id = saved.user_id AND t.id = saved.id`,
+      `DELETE FROM report_ai WHERE user_id IN (SELECT user_id FROM trade_fix_backup)`,
+      `DELETE FROM reports WHERE user_id IN (SELECT user_id FROM trade_fix_backup)`,
     ],
   },
 ];

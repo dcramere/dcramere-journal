@@ -330,7 +330,11 @@ export function parseDayFirstTimestamp(raw, tz) {
 
 // TradeNation TransactionHistory.csv: één rij per gesloten positie. Amount is het aantal (negatief = short),
 // P/L is al netto (de kosten zitten in de spread). Stortingen en opnames komen als aparte rijen mee.
-function fromTradeNation(rows, idx, { accountId, tz }) {
+// De tijden in het bestand zijn Londense tijd, los van de tijdzone die in het journal of bij het importeren is gekozen.
+export const TRADENATION_TZ = "Europe/London";
+
+function fromTradeNation(rows, idx, { accountId }) {
+  const tz = TRADENATION_TZ;
   const col = {
     action: idx("action"),
     symbol: idx("description"),

@@ -6,6 +6,8 @@ import { setMailer } from "../server/mailer.js";
 import { explainReport, setAiClient } from "../server/ai.js";
 import { createAiStub } from "./ai-stub.mjs";
 import { lastCompletedPeriods } from "../src/lib/report.js";
+import { MIGRATIONS } from "../server/migrations.js";
+import { upsertAccounts } from "../server/data-ops.js";
 import { todayInTz, wallToEpoch } from "../src/lib/tz.js";
 
 process.env.ADMIN_SETUP_TOKEN = "test-setup-token";
@@ -597,6 +599,40 @@ delete process.env.RESEND_FROM_EMAIL;
 r = await admin.req("POST", "/api/auth/logout");
 r = await admin.req("GET", "/api/auth/me");
 ok("logout invalidates the session", r.status === 401);
+
+// ---- Migraties 007 en 008: TradeNation naar Londense tijd en dubbele kopieën opruimen ----
+const tina = new Client();
+r = await tina.req("POST", "/api/auth/register", { name: "Tina", email: "tina@example.com", password: "sterk-wachtwoord-1", consent: true });
+const [{ id: tinaId }] = await query(`SELECT id FROM users WHERE email = 'tina@example.com'`);
+await query(`UPDATE users SET status = 'active' WHERE id = $1::uuid`, [tinaId]);
+const acct = (id, name) => ({ id, name, broker: "", type: "LIVE", startBalance: 0, riskMode: "FIXED", riskUnit: "$", riskValue: 1, commission: 0, adjustments: [] });
+await upsertAccounts(tinaId, [acct("tn1", "TradeNation"), acct("tv1", "Tradovate")]);
+const oldOpen = wallToEpoch(2026, 12, 16, 17, 48, 3, "America/Paramaribo");
+const londonOpen = wallToEpoch(2026, 12, 16, 17, 48, 3, "Europe/London");
+const addRow = (id, acc, mood, created) =>
+  query(
+    `INSERT INTO trades (user_id, id, account_id, symbol, direction, qty, entry_price, exit_price, opened_at, closed_at, pnl, mood, source, created_at, updated_at)
+     VALUES ($1::uuid, $2, $3, 'US TECH 100', 'Long', 1, 10, 11, $4, $5, 1, $6, 'csv', $7, $7)`,
+    [tinaId, id, acc, oldOpen, oldOpen + 60000, mood, created]
+  );
+await addRow("first", "tn1", "", 1);
+await addRow("copy", "tn1", "Rustig", 2);
+await addRow("other", "tv1", "", 1);
+await query(`INSERT INTO user_settings (user_id, settings, updated_at) VALUES ($1::uuid, $2::jsonb, 1) ON CONFLICT (user_id) DO UPDATE SET settings = EXCLUDED.settings`, [
+  tinaId,
+  JSON.stringify({ timezone: "America/Paramaribo", imports: [{ accountId: "tn1", format: "TradeNation" }, { accountId: "tv1", format: "Tradovate orders" }] }),
+]);
+const runFix = async () => {
+  for (const m of MIGRATIONS.filter((x) => /^00[78]_/.test(x.id))) for (const sql of m.statements) await query(sql);
+};
+await runFix();
+await runFix(); // opnieuw draaien mag niets meer veranderen
+const after = await query(`SELECT id, opened_at, mood FROM trades WHERE user_id = $1::uuid ORDER BY id`, [tinaId]);
+ok("migration: one TradeNation copy is left, the one with the emotion", after.map((x) => x.id).join() === "copy,other" && after[0].mood === "Rustig", JSON.stringify(after));
+ok("migration: TradeNation times moved to London, once", Number(after[0].opened_at) === londonOpen, `${after[0].opened_at} ${londonOpen}`);
+ok("migration: other imports are not touched", Number(after[1].opened_at) === oldOpen);
+const kept = await query(`SELECT fix, count(*)::int AS n FROM trade_fix_backup WHERE user_id = $1::uuid GROUP BY fix ORDER BY fix`, [tinaId]);
+ok("migration: the old rows are kept as back-up", JSON.stringify(kept.map((x) => [x.fix, x.n])) === '[["duplicate",1],["timezone",2]]', JSON.stringify(kept));
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 server.close();

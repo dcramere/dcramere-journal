@@ -271,7 +271,7 @@ eq("tradenation: negative amount is a short", tnShort.qty, 1);
 eq("tradenation: result is taken as given", tnShort.pnl, -20);
 eq("tradenation: entry and exit prices", `${tnShort.entryPrice}->${tnShort.exitPrice}`, "27000->27020");
 eq("tradenation: dates are day first (9 Nov, not 11 Sep)", new Date(tnShort.closedAt).toISOString(), "2026-11-09T18:00:00.000Z");
-eq("tradenation: the file time zone shifts the moment", new Date(importCsv(tnText, { accountId: "a", tz: "America/New_York" }).trades[0].closedAt).toISOString(), "2026-11-09T23:00:00.000Z");
+eq("tradenation: another chosen time zone does not move the moment", new Date(importCsv(tnText, { accountId: "a", tz: "America/New_York" }).trades[0].closedAt).toISOString(), "2026-11-09T18:00:00.000Z");
 eq("tradenation: the deposit becomes an adjustment", `${tn.adjustments[0].date} ${tn.adjustments[0].amount}`, "2026-10-21 500");
 eq("tradenation: net of the trades", tn.trades.reduce((s, t) => s + t.pnl, 0), 0);
 eq("decode: a plain UTF-8 file still works", decodeCsvBytes(Buffer.from("\uFEFFa,b\n1,2")), "a,b\n1,2");
@@ -479,6 +479,16 @@ eq("dedupe: an edited trade is matched only once", splitNewTrades([edited], [inc
 eq("dedupe: two real trades in the same minute both come in", splitNewTrades([], [inc, { ...inc, id: "n2", closedAt: inc.closedAt + 1000 }]).fresh.length, 2);
 eq("dedupe: a different result is a new trade", splitNewTrades([fromServer], [{ ...inc, pnl: 6 }]).fresh.length, 1);
 eq("dedupe: identical rows inside one file are added once", splitNewTrades([], [inc, { ...inc, id: "n2" }]).fresh.length, 1);
+
+// TradeNation: tijden zijn Londense tijd, ongeacht de gekozen tijdzone
+const tnCsv = "Transaction Date,Serial,Action,Description,Amount,Open date,Opening,Closing,P/L,Status,Balance,Currency\n16/12/2026 17:58:50,1,Trade Payable,US Tech 100,0.20,16/12/2026 17:48:03,26075.0,26034.6,-8.08,,16.15,USD";
+const tnA = importCsv(tnCsv, { accountId: "a", tz: "America/New_York" }).trades[0];
+const tnB = importCsv(tnCsv, { accountId: "a", tz: "America/Paramaribo" }).trades[0];
+eq("tradenation: read as London time", new Date(tnA.closedAt).toISOString(), "2026-12-16T17:58:50.000Z");
+eq("tradenation: the chosen file timezone makes no difference", tnA.openedAt, tnB.openedAt);
+const wasNy = { ...tnA, id: "old", symbol: "US TECH 100", openedAt: tnA.openedAt + 5 * 3600000, closedAt: tnA.closedAt + 5 * 3600000 };
+eq("dedupe: a trade read earlier in another timezone is recognised", splitNewTrades([wasNy], [tnA]).skipped, 1);
+eq("dedupe: same prices a day apart is a different trade", splitNewTrades([{ ...tnA, id: "x", openedAt: tnA.openedAt - 86400000, closedAt: tnA.closedAt - 86400000 }], [tnA]).fresh.length, 1);
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 process.exit(fails ? 1 : 0);
